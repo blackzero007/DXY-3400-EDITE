@@ -4,6 +4,7 @@ export interface Player {
   score: number;
   isOnline: boolean;
   joinedAt: number;
+  roomId: string | null;
 }
 
 export interface GameState {
@@ -33,4 +34,24 @@ export interface ChatMessage {
   message: string;
   timestamp: number;
   type: 'system' | 'player';
+}
+
+export interface Room {
+  id: string;
+  name: string;
+  maxPlayers: number;
+  isPrivate: boolean;
+  createdAt: number;
+  createdBy: string;
+}
+
+export interface RoomInfo {
+  id: string;
+  name: string;
+  maxPlayers: number;
+  currentPlayers: number;
+  isPrivate: boolean;
+  createdAt: number;
+  createdBy: string;
+  gameStatus: 'waiting' | 'playing' | 'paused';
 }

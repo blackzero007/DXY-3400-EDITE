@@ -1,7 +1,9 @@
 import { Server as SocketIOServer, Socket } from 'socket.io';
 import { Server as HttpServer } from 'http';
-import { gameService } from '../services/gameService.js';
-import type { AnswerResult } from '../types/game.js';
+import { roomService } from '../services/roomService.js';
+import type { AnswerResult, RoomInfo } from '../types/game.js';
+
+const ROOM_EVENT_PREFIX = 'room:';
 
 export function setupSocketIO(server: HttpServer): SocketIOServer {
   const io = new SocketIOServer(server, {
@@ -11,55 +13,244 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
     },
   });
 
+  function getPlayerGameService(socket: Socket) {
+    return roomService.getPlayerGameService(socket.id);
+  }
+
+  function getPlayerRoomId(socket: Socket): string | undefined {
+    return roomService.getPlayerRoomId(socket.id);
+  }
+
+  function emitRoomState(roomId: string) {
+    const gameService = roomService.getGameService(roomId);
+    if (gameService) {
+      io.to(roomId).emit('game_state', gameService.getState());
+    }
+  }
+
+  function emitRoomList() {
+    io.emit('room_list', roomService.listPublicRooms());
+  }
+
+  function broadcastRoomDestroyed(roomId: string) {
+    io.emit('room_destroyed', { roomId });
+    io.to(roomId).emit('room_closed', { message: '房间已关闭' });
+  }
+
   io.on('connection', (socket: Socket) => {
     console.log(`Player connected: ${socket.id}`);
 
-    socket.emit('game_state', gameService.getState());
+    socket.emit('room_list', roomService.listPublicRooms());
 
-    socket.on('join_game', (data: { nickname: string }) => {
-      const { nickname } = data;
-      
+    socket.on('get_room_list', () => {
+      socket.emit('room_list', roomService.listPublicRooms());
+    });
+
+    socket.on('create_room', (data: { name: string; maxPlayers: number; isPrivate: boolean; password?: string; nickname: string }) => {
+      const { name, maxPlayers, isPrivate, password, nickname } = data;
+
       if (!nickname || nickname.trim().length === 0) {
-        socket.emit('join_error', { message: '请输入昵称' });
+        socket.emit('create_room_error', { message: '请输入昵称' });
         return;
       }
 
-      const player = gameService.addPlayer(socket.id, nickname.trim());
-      
-      socket.emit('joined', {
+      if (!name || name.trim().length === 0) {
+        socket.emit('create_room_error', { message: '请输入房间名' });
+        return;
+      }
+
+      if (isPrivate && (!password || password.trim().length === 0)) {
+        socket.emit('create_room_error', { message: '私人房间需要设置密码' });
+        return;
+      }
+
+      const room = roomService.createRoom({
+        name,
+        maxPlayers,
+        isPrivate,
+        password,
+        createdBy: socket.id,
+      });
+
+      const joinResult = roomService.joinRoom(room.id, socket.id, nickname.trim(), password);
+      if (!joinResult.success) {
+        roomService.destroyRoom(room.id);
+        socket.emit('create_room_error', { message: joinResult.message });
+        return;
+      }
+
+      socket.join(room.id);
+      const gameService = roomService.getGameService(room.id)!;
+      const player = gameService.getPlayer(socket.id)!;
+
+      socket.emit('room_created', {
+        room: {
+          id: room.id,
+          name: room.name,
+          maxPlayers: room.maxPlayers,
+          isPrivate: room.isPrivate,
+          createdAt: room.createdAt,
+          createdBy: room.createdBy,
+        },
         playerId: socket.id,
         nickname: player.nickname,
         score: player.score,
       });
 
-      io.emit('player_joined', {
+      const playerInfo = {
         id: socket.id,
         nickname: player.nickname,
         score: player.score,
-      });
-
-      io.emit('game_state', gameService.getState());
+      };
+      io.to(room.id).emit('player_joined', playerInfo);
+      io.to(room.id).emit('game_state', gameService.getState());
 
       const systemMessage = {
         id: Date.now().toString(),
         type: 'system' as const,
         playerId: 'system',
         nickname: '系统',
-        message: `${player.nickname} 加入了游戏！`,
+        message: `${player.nickname} 创建并加入了房间「${room.name}」！`,
         timestamp: Date.now(),
       };
-      io.emit('chat_message', systemMessage);
+      io.to(room.id).emit('chat_message', systemMessage);
+
+      emitRoomList();
+    });
+
+    socket.on('join_room', (data: { roomId: string; nickname: string; password?: string }) => {
+      const { roomId, nickname, password } = data;
+
+      if (!nickname || nickname.trim().length === 0) {
+        socket.emit('join_error', { message: '请输入昵称' });
+        return;
+      }
+
+      const room = roomService.getRoom(roomId);
+      if (!room) {
+        socket.emit('join_error', { message: '房间不存在' });
+        return;
+      }
+
+      const joinResult = roomService.joinRoom(roomId, socket.id, nickname.trim(), password);
+      if (!joinResult.success) {
+        socket.emit('join_error', { message: joinResult.message });
+        return;
+      }
+
+      socket.join(roomId);
+      const gameService = roomService.getGameService(roomId)!;
+      const player = gameService.getPlayer(socket.id)!;
+
+      socket.emit('joined_room', {
+        room: {
+          id: room.id,
+          name: room.name,
+          maxPlayers: room.maxPlayers,
+          isPrivate: room.isPrivate,
+          createdAt: room.createdAt,
+          createdBy: room.createdBy,
+        },
+        playerId: socket.id,
+        nickname: player.nickname,
+        score: player.score,
+      });
+
+      const playerInfo = {
+        id: socket.id,
+        nickname: player.nickname,
+        score: player.score,
+      };
+      io.to(roomId).emit('player_joined', playerInfo);
+      io.to(roomId).emit('game_state', gameService.getState());
+
+      const systemMessage = {
+        id: Date.now().toString(),
+        type: 'system' as const,
+        playerId: 'system',
+        nickname: '系统',
+        message: `${player.nickname} 加入了房间！`,
+        timestamp: Date.now(),
+      };
+      io.to(roomId).emit('chat_message', systemMessage);
+
+      emitRoomList();
+    });
+
+    socket.on('leave_room', () => {
+      const roomId = getPlayerRoomId(socket);
+      if (!roomId) return;
+
+      const gameService = roomService.getGameService(roomId);
+      const player = gameService?.getPlayer(socket.id);
+
+      const result = roomService.leaveRoom(socket.id);
+      if (result.success && result.roomId) {
+        socket.leave(result.roomId);
+
+        socket.emit('left_room', { roomId: result.roomId });
+
+        if (player) {
+          io.to(result.roomId).emit('player_left', { id: socket.id });
+          const systemMessage = {
+            id: Date.now().toString(),
+            type: 'system' as const,
+            playerId: 'system',
+            nickname: '系统',
+            message: `${player.nickname} 离开了房间`,
+            timestamp: Date.now(),
+          };
+          io.to(result.roomId).emit('chat_message', systemMessage);
+        }
+
+        emitRoomState(result.roomId);
+
+        if (result.shouldDestroy) {
+          setTimeout(() => {
+            const gs = roomService.getGameService(result.roomId!);
+            if (gs && !gs.hasAnyOnlinePlayers()) {
+              roomService.destroyRoom(result.roomId!);
+              broadcastRoomDestroyed(result.roomId!);
+              emitRoomList();
+            }
+          }, 10000);
+        }
+      }
+
+      emitRoomList();
+    });
+
+    socket.on('get_state', () => {
+      const roomId = getPlayerRoomId(socket);
+      if (roomId) {
+        const gameService = roomService.getGameService(roomId);
+        if (gameService) {
+          socket.emit('game_state', gameService.getState());
+        }
+      }
     });
 
     socket.on('submit_answer', (data: { idiom: string }) => {
+      const roomId = getPlayerRoomId(socket);
+      if (!roomId) {
+        socket.emit('answer_result', { success: false, message: '请先加入房间' });
+        return;
+      }
+
+      const gameService = roomService.getGameService(roomId);
+      if (!gameService) {
+        socket.emit('answer_result', { success: false, message: '房间不存在' });
+        return;
+      }
+
       const { idiom } = data;
-      
       const result: AnswerResult = gameService.submitAnswer(socket.id, idiom);
-      
+
+      roomService.touchRoom(roomId);
       socket.emit('answer_result', result);
 
       if (result.success) {
-        io.emit('answer_success', {
+        io.to(roomId).emit('answer_success', {
           ...result,
           gameState: gameService.getState(),
         });
@@ -72,15 +263,21 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
           message: `🎉 ${result.playerNickname} 答对了「${idiom}」+${result.score}分`,
           timestamp: Date.now(),
         };
-        io.emit('chat_message', systemMessage);
-      } else {
-        socket.emit('answer_result', result);
+        io.to(roomId).emit('chat_message', systemMessage);
       }
     });
 
     socket.on('chat_message', (data: { message: string }) => {
-      const player = gameService.getState().players.find(p => p.id === socket.id);
+      const roomId = getPlayerRoomId(socket);
+      if (!roomId) return;
+
+      const gameService = roomService.getGameService(roomId);
+      if (!gameService) return;
+
+      const player = gameService.getPlayer(socket.id);
       if (!player) return;
+
+      roomService.touchRoom(roomId);
 
       const chatMessage = {
         id: Date.now().toString(),
@@ -91,34 +288,52 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
         timestamp: Date.now(),
       };
 
-      io.emit('chat_message', chatMessage);
-    });
-
-    socket.on('get_state', () => {
-      socket.emit('game_state', gameService.getState());
+      io.to(roomId).emit('chat_message', chatMessage);
     });
 
     socket.on('disconnect', () => {
       console.log(`Player disconnected: ${socket.id}`);
-      const state = gameService.getState();
-      const player = state.players.find(p => p.id === socket.id);
-      
-      gameService.removePlayer(socket.id);
-      
-      io.emit('player_left', { id: socket.id });
-      io.emit('game_state', gameService.getState());
-
-      if (player) {
-        const systemMessage = {
-          id: Date.now().toString(),
-          type: 'system' as const,
-          playerId: 'system',
-          nickname: '系统',
-          message: `${player.nickname} 离开了游戏`,
-          timestamp: Date.now(),
-        };
-        io.emit('chat_message', systemMessage);
+      const roomId = getPlayerRoomId(socket);
+      if (!roomId) {
+        emitRoomList();
+        return;
       }
+
+      const gameService = roomService.getGameService(roomId);
+      const player = gameService?.getPlayer(socket.id);
+
+      const result = roomService.leaveRoom(socket.id);
+      if (result.success && result.roomId) {
+        socket.leave(result.roomId);
+
+        if (player) {
+          io.to(result.roomId).emit('player_left', { id: socket.id });
+          const systemMessage = {
+            id: Date.now().toString(),
+            type: 'system' as const,
+            playerId: 'system',
+            nickname: '系统',
+            message: `${player.nickname} 断开了连接`,
+            timestamp: Date.now(),
+          };
+          io.to(result.roomId).emit('chat_message', systemMessage);
+        }
+
+        emitRoomState(result.roomId);
+
+        if (result.shouldDestroy) {
+          setTimeout(() => {
+            const gs = roomService.getGameService(result.roomId!);
+            if (gs && !gs.hasAnyOnlinePlayers()) {
+              roomService.destroyRoom(result.roomId!);
+              broadcastRoomDestroyed(result.roomId!);
+              emitRoomList();
+            }
+          }, 10000);
+        }
+      }
+
+      emitRoomList();
     });
   });
 

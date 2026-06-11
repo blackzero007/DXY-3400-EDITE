@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { GameState, Player, AnswerResult, ChatMessage } from '../types/game';
+import type { GameState, Player, AnswerResult, ChatMessage, Room, RoomInfo } from '../types/game';
 
 interface GameStore extends GameState {
   currentPlayerId: string | null;
@@ -10,15 +10,26 @@ interface GameStore extends GameState {
   showScoreAnimation: boolean;
   scoreAnimationValue: number;
 
+  currentRoom: Room | null;
+  rooms: RoomInfo[];
+  view: 'lobby' | 'game';
+
   setGameState: (state: Partial<GameState>) => void;
   setCurrentPlayer: (id: string, nickname: string) => void;
   addMessage: (msg: ChatMessage) => void;
   setLastAnswerResult: (result: AnswerResult | null) => void;
   triggerScoreAnimation: (score: number) => void;
+
+  setCurrentRoom: (room: Room | null) => void;
+  setRooms: (rooms: RoomInfo[]) => void;
+  removeRoom: (roomId: string) => void;
+  setView: (view: 'lobby' | 'game') => void;
+
   reset: () => void;
+  resetGame: () => void;
 }
 
-const initialState: GameState = {
+const initialGameState: GameState = {
   currentIdiom: '',
   chain: [],
   players: [],
@@ -30,7 +41,7 @@ const initialState: GameState = {
 };
 
 export const useGameStore = create<GameStore>((set) => ({
-  ...initialState,
+  ...initialGameState,
   currentPlayerId: null,
   currentPlayerNickname: null,
   isJoined: false,
@@ -38,6 +49,10 @@ export const useGameStore = create<GameStore>((set) => ({
   lastAnswerResult: null,
   showScoreAnimation: false,
   scoreAnimationValue: 0,
+
+  currentRoom: null,
+  rooms: [],
+  view: 'lobby',
 
   setGameState: (state) => set((prev) => ({ ...prev, ...state })),
   
@@ -58,12 +73,30 @@ export const useGameStore = create<GameStore>((set) => ({
     setTimeout(() => set({ showScoreAnimation: false }), 2000);
   },
 
+  setCurrentRoom: (room) => set({ currentRoom: room }),
+
+  setRooms: (rooms) => set({ rooms }),
+
+  removeRoom: (roomId) => set((state) => ({
+    rooms: state.rooms.filter((r) => r.id !== roomId),
+  })),
+
+  setView: (view) => set({ view }),
+
+  resetGame: () => set({
+    ...initialGameState,
+    messages: [],
+    lastAnswerResult: null,
+  }),
+
   reset: () => set({
-    ...initialState,
+    ...initialGameState,
     currentPlayerId: null,
     currentPlayerNickname: null,
     isJoined: false,
     messages: [],
     lastAnswerResult: null,
+    currentRoom: null,
+    view: 'lobby',
   }),
 }));

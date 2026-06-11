@@ -1,10 +1,12 @@
 import { GameState, Player, AnswerResult } from '../types/game.js';
 import { isValidIdiom, getLastChar, getFirstChar, getRandomIdiom, getValidNextIdioms } from '../data/idioms.js';
 
-class GameService {
+export class GameService {
   private state: GameState;
+  public roomId: string;
 
-  constructor() {
+  constructor(roomId: string) {
+    this.roomId = roomId;
     const startIdiom = this.getStartIdiom();
     this.state = {
       currentIdiom: startIdiom,
@@ -38,6 +40,7 @@ class GameService {
     const existingPlayer = this.state.players.find(p => p.id === playerId);
     if (existingPlayer) {
       existingPlayer.isOnline = true;
+      existingPlayer.roomId = this.roomId;
       return existingPlayer;
     }
 
@@ -47,6 +50,7 @@ class GameService {
       score: 0,
       isOnline: true,
       joinedAt: Date.now(),
+      roomId: this.roomId,
     };
 
     this.state.players.push(player);
@@ -63,6 +67,22 @@ class GameService {
     if (player) {
       player.isOnline = false;
     }
+  }
+
+  getPlayer(playerId: string): Player | undefined {
+    return this.state.players.find(p => p.id === playerId);
+  }
+
+  getOnlinePlayerCount(): number {
+    return this.state.players.filter(p => p.isOnline).length;
+  }
+
+  getPlayerCount(): number {
+    return this.state.players.length;
+  }
+
+  hasAnyOnlinePlayers(): boolean {
+    return this.state.players.some(p => p.isOnline);
   }
 
   submitAnswer(playerId: string, answer: string): AnswerResult {
@@ -162,5 +182,3 @@ class GameService {
     return this.state.players.filter(p => p.isOnline);
   }
 }
-
-export const gameService = new GameService();

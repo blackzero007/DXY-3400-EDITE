@@ -1,53 +1,78 @@
-import { useState, useEffect } from 'react';
 import { IdiomDisplay } from '../components/IdiomDisplay';
 import { AnswerInput } from '../components/AnswerInput';
 import { Leaderboard } from '../components/Leaderboard';
 import { PlayerList } from '../components/PlayerList';
 import { IdiomChain } from '../components/IdiomChain';
 import { ChatPanel } from '../components/ChatPanel';
-import { JoinModal } from '../components/JoinModal';
 import { ScoreAnimation } from '../components/ScoreAnimation';
+import { RoomLobby } from '../components/RoomLobby';
 import { useGameSocket } from '../hooks/useGameSocket';
 import { useGameStore } from '../store/useGameStore';
-import { UserPlus, RotateCcw } from 'lucide-react';
+import { LogOut, Home as HomeIcon, Users, Lock, Unlock } from 'lucide-react';
 
 export function Home() {
-  const [showJoinModal, setShowJoinModal] = useState(false);
   useGameSocket();
-  const { isJoined, currentPlayerNickname } = useGameStore();
+  const { view, currentRoom, isJoined, currentPlayerNickname } = useGameStore();
+  const { leaveRoom } = useGameSocket();
 
-  useEffect(() => {
-    if (!isJoined) {
-      const timer = setTimeout(() => {
-        setShowJoinModal(true);
-      }, 500);
-      return () => clearTimeout(timer);
+  const handleLeaveRoom = () => {
+    if (confirm('确定要离开房间吗？')) {
+      leaveRoom();
     }
-  }, [isJoined]);
+  };
+
+  if (view === 'lobby') {
+    return <RoomLobby />;
+  }
 
   return (
     <div className="game-container">
       <ScoreAnimation />
-      <JoinModal isOpen={showJoinModal} onClose={() => setShowJoinModal(false)} />
-      
+
       <header className="game-header">
         <div className="header-left">
-          <h1 className="game-title">成语接龙大乱斗</h1>
-          <p className="game-subtitle">比拼词汇量，看谁接得快！</p>
+          <button className="back-to-lobby-btn" onClick={handleLeaveRoom} title="返回大厅">
+            <HomeIcon size={18} />
+            <span>大厅</span>
+          </button>
+          <div style={{ marginLeft: '16px' }}>
+            <h1 className="game-title">成语接龙大乱斗</h1>
+            {currentRoom && (
+              <p className="game-subtitle" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Users size={14} />
+                <span>{currentRoom.name}</span>
+                {currentRoom.isPrivate ? (
+                  <Lock size={12} style={{ color: '#d13a33' }} />
+                ) : (
+                  <Unlock size={12} style={{ color: '#42957d' }} />
+                )}
+              </p>
+            )}
+          </div>
         </div>
         <div className="header-right">
           {isJoined ? (
-            <div className="player-info">
-              <span className="player-label">玩家：</span>
-              <span className="player-name-display">{currentPlayerNickname}</span>
-            </div>
+            <>
+              <div className="player-info">
+                <span className="player-label">玩家：</span>
+                <span className="player-name-display">{currentPlayerNickname}</span>
+              </div>
+              <button
+                className="leave-room-btn"
+                onClick={handleLeaveRoom}
+                title="离开房间"
+              >
+                <LogOut size={16} />
+                <span>离开</span>
+              </button>
+            </>
           ) : (
             <button
               className="join-game-btn"
-              onClick={() => setShowJoinModal(true)}
+              onClick={handleLeaveRoom}
             >
-              <UserPlus size={18} />
-              <span>加入游戏</span>
+              <HomeIcon size={18} />
+              <span>返回大厅</span>
             </button>
           )}
         </div>
@@ -85,6 +110,48 @@ export function Home() {
       <footer className="game-footer">
         <p>成语接龙大乱斗 · 传承中华文化</p>
       </footer>
+
+      <style>{`
+        .back-to-lobby-btn {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 14px;
+          background: rgba(255, 255, 255, 0.7);
+          border: 1px solid rgba(212, 175, 55, 0.3);
+          border-radius: 8px;
+          color: #524738;
+          font-family: "Noto Serif SC", serif;
+          font-size: 0.85rem;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+        .back-to-lobby-btn:hover {
+          background: rgba(212, 175, 55, 0.1);
+          border-color: rgba(212, 175, 55, 0.5);
+          transform: translateY(-1px);
+        }
+        .leave-room-btn {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 16px;
+          background: rgba(151, 139, 112, 0.1);
+          border: 1px solid rgba(151, 139, 112, 0.3);
+          border-radius: 8px;
+          color: #7d6f56;
+          font-family: "Noto Serif SC", serif;
+          font-size: 0.85rem;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+        .leave-room-btn:hover {
+          background: rgba(209, 58, 51, 0.1);
+          border-color: rgba(209, 58, 51, 0.3);
+          color: #d13a33;
+          transform: translateY(-1px);
+        }
+      `}</style>
     </div>
   );
 }
