@@ -8,11 +8,11 @@ import { ScoreAnimation } from '../components/ScoreAnimation';
 import { RoomLobby } from '../components/RoomLobby';
 import { useGameSocket } from '../hooks/useGameSocket';
 import { useGameStore } from '../store/useGameStore';
-import { LogOut, Home as HomeIcon, Users, Lock, Unlock } from 'lucide-react';
+import { LogOut, Home as HomeIcon, Users, Lock, Unlock, Coins } from 'lucide-react';
 
 export function Home() {
   useGameSocket();
-  const { view, currentRoom, isJoined, currentPlayerNickname } = useGameStore();
+  const { view, currentRoom, isJoined, currentPlayerNickname, coins } = useGameStore();
   const { leaveRoom } = useGameSocket();
 
   const handleLeaveRoom = () => {
@@ -56,6 +56,10 @@ export function Home() {
               <div className="player-info">
                 <span className="player-label">玩家：</span>
                 <span className="player-name-display">{currentPlayerNickname}</span>
+              </div>
+              <div className="coin-info">
+                <Coins size={16} className="coin-icon-lucide" />
+                <span className="coin-value">{coins}</span>
               </div>
               <button
                 className="leave-room-btn"
@@ -102,6 +106,8 @@ export function Home() {
               <li>必须是合法的四字成语</li>
               <li>同一个成语不能重复使用</li>
               <li>答对得分，接龙越长分越高</li>
+              <li>连续答对2题及以上可获得金币</li>
+              <li>金币可购买提示道具</li>
             </ul>
           </div>
         </aside>
@@ -150,6 +156,24 @@ export function Home() {
           border-color: rgba(209, 58, 51, 0.3);
           color: #d13a33;
           transform: translateY(-1px);
+        }
+        .coin-info {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 6px 14px;
+          background: linear-gradient(135deg, rgba(212, 175, 55, 0.15), rgba(212, 175, 55, 0.05));
+          border: 1px solid rgba(212, 175, 55, 0.4);
+          border-radius: 20px;
+        }
+        .coin-icon-lucide {
+          color: #d4af37;
+        }
+        .coin-value {
+          color: #c79a23;
+          font-weight: 600;
+          font-family: "ZCOOL XiaoWei", serif;
+          font-size: 0.95rem;
         }
       `}</style>
     </div>

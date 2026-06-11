@@ -1,7 +1,7 @@
 import { Server as SocketIOServer, Socket } from 'socket.io';
 import { Server as HttpServer } from 'http';
 import { roomService } from '../services/roomService.js';
-import type { AnswerResult, RoomInfo } from '../types/game.js';
+import type { AnswerResult, RoomInfo, ItemType } from '../types/game.js';
 
 const ROOM_EVENT_PREFIX = 'room:';
 
@@ -264,6 +264,29 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
           timestamp: Date.now(),
         };
         io.to(roomId).emit('chat_message', systemMessage);
+      }
+    });
+
+    socket.on('use_item', (data: { itemType: ItemType }) => {
+      const roomId = getPlayerRoomId(socket);
+      if (!roomId) {
+        socket.emit('item_result', { success: false, message: '请先加入房间' });
+        return;
+      }
+
+      const gameService = roomService.getGameService(roomId);
+      if (!gameService) {
+        socket.emit('item_result', { success: false, message: '房间不存在' });
+        return;
+      }
+
+      const result = gameService.useItem(socket.id, data.itemType);
+
+      roomService.touchRoom(roomId);
+      socket.emit('item_result', result);
+
+      if (result.success) {
+        emitRoomState(roomId);
       }
     });
 

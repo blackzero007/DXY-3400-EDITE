@@ -1,5 +1,5 @@
-import { GameState, Player, AnswerResult } from '../types/game.js';
-import { isValidIdiom, getLastChar, getFirstChar, getRandomIdiom, getValidNextIdioms } from '../data/idioms.js';
+import { GameState, Player, AnswerResult, ItemResult, ItemType, ITEM_CONFIGS } from '../types/game.js';
+import { isValidIdiom, getLastChar, getFirstChar, getRandomIdiom, getValidNextIdioms, getIdiomSet } from '../data/idioms.js';
 
 export class GameService {
   private state: GameState;
@@ -51,6 +51,8 @@ export class GameService {
       isOnline: true,
       joinedAt: Date.now(),
       roomId: this.roomId,
+      coins: 0,
+      consecutiveCorrect: 0,
     };
 
     this.state.players.push(player);
@@ -115,6 +117,7 @@ export class GameService {
     const firstChar = getFirstChar(trimmedAnswer);
 
     if (lastChar !== firstChar) {
+      player.consecutiveCorrect = 0;
       return { 
         success: false, 
         message: `首字不匹配！需要以「${lastChar}」开头，你输入的是「${firstChar}」` 
@@ -122,11 +125,18 @@ export class GameService {
     }
 
     if (this.state.usedIdioms.has(trimmedAnswer)) {
+      player.consecutiveCorrect = 0;
       return { success: false, message: `"${trimmedAnswer}" 已经用过了` };
     }
 
     const scoreEarned = this.calculateScore();
     player.score += scoreEarned;
+
+    player.consecutiveCorrect += 1;
+    const coinEarned = this.calculateCoinReward(player.consecutiveCorrect);
+    if (coinEarned > 0) {
+      player.coins += coinEarned;
+    }
 
     this.state.currentIdiom = trimmedAnswer;
     this.state.chain.push(trimmedAnswer);
@@ -140,7 +150,7 @@ export class GameService {
 
     return {
       success: true,
-      message: `答对了！+${scoreEarned}分`,
+      message: coinEarned > 0 ? `答对了！+${scoreEarned}分，+${coinEarned}金币` : `答对了！+${scoreEarned}分`,
       playerId,
       playerNickname: player.nickname,
       score: scoreEarned,
@@ -152,6 +162,116 @@ export class GameService {
     const baseScore = 10;
     const chainBonus = Math.floor(this.state.chain.length / 5) * 5;
     return baseScore + chainBonus;
+  }
+
+  private calculateCoinReward(consecutiveCorrect: number): number {
+    if (consecutiveCorrect < 2) return 0;
+    if (consecutiveCorrect === 2) return 3;
+    if (consecutiveCorrect === 3) return 5;
+    return 5 + (consecutiveCorrect - 3) * 2;
+  }
+
+  useItem(playerId: string, itemType: ItemType): ItemResult {
+    const player = this.state.players.find(p => p.id === playerId);
+
+    if (!player) {
+      return { success: false, message: '玩家不存在' };
+    }
+
+    if (!player.isOnline) {
+      return { success: false, message: '玩家已离线' };
+    }
+
+    const config = ITEM_CONFIGS.find(c => c.type === itemType);
+    if (!config) {
+      return { success: false, message: '无效的道具类型' };
+    }
+
+    if (player.coins < config.cost) {
+      return { success: false, message: `金币不足！需要${config.cost}金币，当前${player.coins}金币`, coinsRemaining: player.coins };
+    }
+
+    const lastChar = getLastChar(this.state.currentIdiom);
+    const allIdioms = getIdiomSet();
+
+    switch (itemType) {
+      case 'hint_suggest': {
+        const validNext = getValidNextIdioms(this.state.currentIdiom)
+          .filter(idiom => !this.state.usedIdioms.has(idiom));
+
+        if (validNext.length === 0) {
+          return { success: false, message: '当前没有可用的成语提示', coinsRemaining: player.coins };
+        }
+
+        const shuffled = [...validNext].sort(() => Math.random() - 0.5);
+        const suggestions = shuffled.slice(0, Math.min(3, shuffled.length));
+
+        player.coins -= config.cost;
+        return {
+          success: true,
+          message: `消耗${config.cost}金币，获得灵感提示！`,
+          itemType,
+          data: { suggestions },
+          coinsRemaining: player.coins,
+        };
+      }
+
+      case 'hint_eliminate': {
+        const usedMatchingIdioms = Array.from(this.state.usedIdioms)
+          .filter(idiom => idiom.startsWith(lastChar));
+
+        if (usedMatchingIdioms.length === 0) {
+          const wrongIdioms = Array.from(allIdioms)
+            .filter(idiom => idiom.startsWith(lastChar) && !this.state.usedIdioms.has(idiom));
+
+          if (wrongIdioms.length === 0) {
+            return { success: false, message: '当前没有可排除的选项', coinsRemaining: player.coins };
+          }
+
+          const eliminated = wrongIdioms[Math.floor(Math.random() * wrongIdioms.length)];
+          player.coins -= config.cost;
+          return {
+            success: true,
+            message: `消耗${config.cost}金币，「${eliminated}」不是正确答案！`,
+            itemType,
+            data: { eliminated },
+            coinsRemaining: player.coins,
+          };
+        }
+
+        const eliminated = usedMatchingIdioms[Math.floor(Math.random() * usedMatchingIdioms.length)];
+        player.coins -= config.cost;
+        return {
+          success: true,
+          message: `消耗${config.cost}金币，「${eliminated}」已被使用，不可再用！`,
+          itemType,
+          data: { eliminated },
+          coinsRemaining: player.coins,
+        };
+      }
+
+      case 'hint_autofill': {
+        const validNext = getValidNextIdioms(this.state.currentIdiom)
+          .filter(idiom => !this.state.usedIdioms.has(idiom));
+
+        if (validNext.length === 0) {
+          return { success: false, message: '当前没有可自动填充的成语', coinsRemaining: player.coins };
+        }
+
+        const autofill = validNext[Math.floor(Math.random() * validNext.length)];
+        player.coins -= config.cost;
+        return {
+          success: true,
+          message: `消耗${config.cost}金币，自动填充！`,
+          itemType,
+          data: { autofill },
+          coinsRemaining: player.coins,
+        };
+      }
+
+      default:
+        return { success: false, message: '未知道具类型' };
+    }
   }
 
   private sortPlayers(): void {
@@ -170,6 +290,8 @@ export class GameService {
     
     this.state.players.forEach(p => {
       p.score = 0;
+      p.coins = 0;
+      p.consecutiveCorrect = 0;
     });
   }
 

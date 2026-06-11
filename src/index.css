@@ -383,6 +383,158 @@ body {
   font-size: 0.9rem;
 }
 
+.item-shop {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.item-shop-label {
+  font-family: "ZCOOL XiaoWei", serif;
+  font-size: 0.85rem;
+  color: #7d6f56;
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+.item-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.item-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.08), rgba(212, 175, 55, 0.02));
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  min-width: 80px;
+  position: relative;
+  overflow: hidden;
+}
+
+.item-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.5), transparent);
+}
+
+.item-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.08));
+  border-color: rgba(212, 175, 55, 0.6);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(212, 175, 55, 0.2);
+}
+
+.item-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.item-btn-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.item-icon {
+  color: #d4af37;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.item-name {
+  font-family: "ZCOOL XiaoWei", serif;
+  font-size: 0.8rem;
+  color: #524738;
+  white-space: nowrap;
+}
+
+.item-cost {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.72rem;
+  color: #c79a23;
+  font-weight: 600;
+}
+
+.coin-icon {
+  font-size: 0.7rem;
+}
+
+.hint-suggestions {
+  margin-top: 12px;
+  animation: fadeIn 0.3s ease;
+}
+
+.hint-suggestions-label {
+  color: #7d6f56;
+  font-size: 0.85rem;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.hint-suggestions-list {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hint-suggestion-btn {
+  padding: 6px 16px;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.12), rgba(212, 175, 55, 0.04));
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  border-radius: 6px;
+  font-family: "ZCOOL XiaoWei", serif;
+  font-size: 1rem;
+  color: #524738;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  letter-spacing: 0.1em;
+}
+
+.hint-suggestion-btn:hover {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.25), rgba(212, 175, 55, 0.1));
+  border-color: #d4af37;
+  color: #922824;
+  transform: translateY(-1px);
+}
+
+.hint-eliminated {
+  margin-top: 10px;
+  color: #d13a33;
+  font-size: 0.9rem;
+  animation: fadeIn 0.3s ease;
+}
+
+.eliminated-text {
+  font-family: "ZCOOL XiaoWei", serif;
+  font-weight: 600;
+}
+
+.hint-autofill {
+  margin-top: 10px;
+  color: #42957d;
+  font-size: 0.9rem;
+  animation: fadeIn 0.3s ease;
+}
+
+.autofill-text {
+  font-family: "ZCOOL XiaoWei", serif;
+  font-weight: 600;
+}
+
 .leaderboard,
 .player-list,
 .game-rules,
@@ -1125,6 +1277,19 @@ body {
   
   .input-container {
     flex-direction: column;
+  }
+
+  .item-buttons {
+    gap: 6px;
+  }
+
+  .item-btn {
+    padding: 8px 10px;
+    min-width: 70px;
+  }
+
+  .hint-suggestions-list {
+    gap: 6px;
   }
   
   .game-right {

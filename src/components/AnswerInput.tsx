@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, KeyboardEvent } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useGameSocket } from '../hooks/useGameSocket';
+import { ItemShop } from './ItemShop';
 import { Send } from 'lucide-react';
 
 interface AnswerInputProps {
@@ -12,12 +13,13 @@ export function AnswerInput({ disabled }: AnswerInputProps) {
   const [error, setError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const { submitAnswer } = useGameSocket();
-  const { lastAnswerResult, isJoined, currentIdiom } = useGameStore();
+  const { lastAnswerResult, isJoined, currentIdiom, hintSuggestions, hintEliminated, autofillValue, lastItemResult, clearHints } = useGameStore();
 
   useEffect(() => {
     if (lastAnswerResult?.success) {
       setValue('');
       setError('');
+      clearHints();
     } else if (lastAnswerResult && !lastAnswerResult.success) {
       setError(lastAnswerResult.message);
     }
@@ -29,14 +31,26 @@ export function AnswerInput({ disabled }: AnswerInputProps) {
     }
   }, [isJoined, currentIdiom]);
 
+  useEffect(() => {
+    if (autofillValue) {
+      setValue(autofillValue);
+    }
+  }, [autofillValue]);
+
+  useEffect(() => {
+    if (lastItemResult && !lastItemResult.success) {
+      setError(lastItemResult.message);
+    }
+  }, [lastItemResult]);
+
   const handleSubmit = () => {
     if (!value.trim()) {
       setError('请输入成语');
       return;
     }
-    
+
     if (disabled || !isJoined) return;
-    
+
     submitAnswer(value.trim());
     setError('');
   };
@@ -50,6 +64,13 @@ export function AnswerInput({ disabled }: AnswerInputProps) {
   const handleChange = (val: string) => {
     setValue(val);
     if (error) setError('');
+  };
+
+  const handleSuggestionClick = (suggestion: string) => {
+    setValue(suggestion);
+    if (inputRef.current) {
+      inputRef.current.focus();
+    }
   };
 
   return (
@@ -75,13 +96,44 @@ export function AnswerInput({ disabled }: AnswerInputProps) {
           <span>抢答</span>
         </button>
       </div>
-      
+
+      {hintSuggestions.length > 0 && (
+        <div className="hint-suggestions">
+          <span className="hint-suggestions-label">💡 可选成语：</span>
+          <div className="hint-suggestions-list">
+            {hintSuggestions.map((s) => (
+              <button
+                key={s}
+                className="hint-suggestion-btn"
+                onClick={() => handleSuggestionClick(s)}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {hintEliminated && (
+        <div className="hint-eliminated">
+          🚫 「<span className="eliminated-text">{hintEliminated}</span>」不可使用！
+        </div>
+      )}
+
+      {autofillValue && (
+        <div className="hint-autofill">
+          ✨ 已自动填充：「<span className="autofill-text">{autofillValue}</span>」
+        </div>
+      )}
+
       {error && (
         <div className="error-message">
           {error}
         </div>
       )}
-      
+
+      <ItemShop />
+
       {!isJoined && (
         <div className="join-hint">
           输入昵称加入游戏，即可参与抢答！

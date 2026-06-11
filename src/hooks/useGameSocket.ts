@@ -1,5 +1,5 @@
 import { io, Socket } from 'socket.io-client';
-import type { GameState, AnswerResult, ChatMessage, Player, Room, RoomInfo } from '../types/game';
+import type { GameState, AnswerResult, ChatMessage, Player, Room, RoomInfo, ItemResult, ItemType } from '../types/game';
 import { useGameStore } from '../store/useGameStore';
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || '';
@@ -118,6 +118,32 @@ function setupSocketListeners() {
     if (data.playerId === state.currentPlayerId) {
       state.triggerScoreAnimation(data.score || 0);
     }
+
+    const currentPlayer = data.gameState.players.find((p: Player) => p.id === state.currentPlayerId);
+    if (currentPlayer) {
+      state.setCoins(currentPlayer.coins);
+    }
+  });
+
+  sock.on('item_result', (result: ItemResult) => {
+    const state = useGameStore.getState();
+    state.setLastItemResult(result);
+
+    if (result.success && result.coinsRemaining !== undefined) {
+      state.setCoins(result.coinsRemaining);
+    }
+
+    if (result.success && result.data) {
+      if (result.data.suggestions) {
+        state.setHintSuggestions(result.data.suggestions);
+      }
+      if (result.data.eliminated) {
+        state.setHintEliminated(result.data.eliminated);
+      }
+      if (result.data.autofill) {
+        state.setAutofillValue(result.data.autofill);
+      }
+    }
   });
 
   sock.on('chat_message', (msg: ChatMessage) => {
@@ -159,6 +185,10 @@ export function submitAnswer(idiom: string) {
   getSocket().emit('submit_answer', { idiom });
 }
 
+export function useItem(itemType: ItemType) {
+  getSocket().emit('use_item', { itemType });
+}
+
 export function sendChatMessage(message: string) {
   getSocket().emit('chat_message', { message });
 }
@@ -166,7 +196,7 @@ export function sendChatMessage(message: string) {
 export function useGameSocket() {
   initGameSocket();
 
-  const { isJoined, currentPlayerId, currentPlayerNickname, currentRoom, rooms, view } = useGameStore();
+  const { isJoined, currentPlayerId, currentPlayerNickname, currentRoom, rooms, view, coins } = useGameStore();
 
   return {
     createRoom,
@@ -175,6 +205,7 @@ export function useGameSocket() {
     getRoomList,
     joinGame,
     submitAnswer,
+    useItem,
     sendMessage: sendChatMessage,
     isJoined,
     currentPlayerId,
@@ -182,6 +213,7 @@ export function useGameSocket() {
     currentRoom,
     rooms,
     view,
+    coins,
     isConnected: socket?.connected ?? false,
   };
 }

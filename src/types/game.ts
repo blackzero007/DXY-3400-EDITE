@@ -5,6 +5,8 @@ export interface Player {
   isOnline: boolean;
   joinedAt: number;
   roomId: string | null;
+  coins: number;
+  consecutiveCorrect: number;
 }
 
 export interface GameState {
@@ -54,4 +56,32 @@ export interface RoomInfo {
   createdAt: number;
   createdBy: string;
   gameStatus: 'waiting' | 'playing' | 'paused';
+}
+
+export type ItemType = 'hint_suggest' | 'hint_eliminate' | 'hint_autofill';
+
+export interface ItemConfig {
+  type: ItemType;
+  name: string;
+  cost: number;
+  description: string;
+  icon: string;
+}
+
+export const ITEM_CONFIGS: ItemConfig[] = [
+  { type: 'hint_suggest', name: '灵感提示', cost: 10, description: '显示3个可选成语', icon: '💡' },
+  { type: 'hint_eliminate', name: '排除干扰', cost: 5, description: '排除一个错误选项', icon: '🚫' },
+  { type: 'hint_autofill', name: '自动填充', cost: 20, description: '自动填充正确答案', icon: '✨' },
+];
+
+export interface ItemResult {
+  success: boolean;
+  message: string;
+  itemType?: ItemType;
+  data?: {
+    suggestions?: string[];
+    eliminated?: string;
+    autofill?: string;
+  };
+  coinsRemaining?: number;
 }

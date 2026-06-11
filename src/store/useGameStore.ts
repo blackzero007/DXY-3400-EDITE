@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { GameState, Player, AnswerResult, ChatMessage, Room, RoomInfo } from '../types/game';
+import type { GameState, Player, AnswerResult, ChatMessage, Room, RoomInfo, ItemResult, ItemType } from '../types/game';
 
 interface GameStore extends GameState {
   currentPlayerId: string | null;
@@ -14,6 +14,12 @@ interface GameStore extends GameState {
   rooms: RoomInfo[];
   view: 'lobby' | 'game';
 
+  coins: number;
+  lastItemResult: ItemResult | null;
+  hintSuggestions: string[];
+  hintEliminated: string | null;
+  autofillValue: string | null;
+
   setGameState: (state: Partial<GameState>) => void;
   setCurrentPlayer: (id: string, nickname: string) => void;
   addMessage: (msg: ChatMessage) => void;
@@ -24,6 +30,13 @@ interface GameStore extends GameState {
   setRooms: (rooms: RoomInfo[]) => void;
   removeRoom: (roomId: string) => void;
   setView: (view: 'lobby' | 'game') => void;
+
+  setCoins: (coins: number) => void;
+  setLastItemResult: (result: ItemResult | null) => void;
+  setHintSuggestions: (suggestions: string[]) => void;
+  setHintEliminated: (eliminated: string | null) => void;
+  setAutofillValue: (value: string | null) => void;
+  clearHints: () => void;
 
   reset: () => void;
   resetGame: () => void;
@@ -54,6 +67,12 @@ export const useGameStore = create<GameStore>((set) => ({
   rooms: [],
   view: 'lobby',
 
+  coins: 0,
+  lastItemResult: null,
+  hintSuggestions: [],
+  hintEliminated: null,
+  autofillValue: null,
+
   setGameState: (state) => set((prev) => ({ ...prev, ...state })),
   
   setCurrentPlayer: (id, nickname) => set({
@@ -83,10 +102,22 @@ export const useGameStore = create<GameStore>((set) => ({
 
   setView: (view) => set({ view }),
 
+  setCoins: (coins) => set({ coins }),
+  setLastItemResult: (result) => set({ lastItemResult: result }),
+  setHintSuggestions: (suggestions) => set({ hintSuggestions: suggestions }),
+  setHintEliminated: (eliminated) => set({ hintEliminated: eliminated }),
+  setAutofillValue: (value) => set({ autofillValue: value }),
+  clearHints: () => set({ hintSuggestions: [], hintEliminated: null, autofillValue: null, lastItemResult: null }),
+
   resetGame: () => set({
     ...initialGameState,
     messages: [],
     lastAnswerResult: null,
+    coins: 0,
+    lastItemResult: null,
+    hintSuggestions: [],
+    hintEliminated: null,
+    autofillValue: null,
   }),
 
   reset: () => set({
@@ -98,5 +129,10 @@ export const useGameStore = create<GameStore>((set) => ({
     lastAnswerResult: null,
     currentRoom: null,
     view: 'lobby',
+    coins: 0,
+    lastItemResult: null,
+    hintSuggestions: [],
+    hintEliminated: null,
+    autofillValue: null,
   }),
 }));
