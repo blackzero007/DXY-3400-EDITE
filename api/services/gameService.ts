@@ -220,30 +220,30 @@ export class GameService {
         const usedMatchingIdioms = Array.from(this.state.usedIdioms)
           .filter(idiom => idiom.startsWith(lastChar));
 
-        if (usedMatchingIdioms.length === 0) {
-          const wrongIdioms = Array.from(allIdioms)
-            .filter(idiom => idiom.startsWith(lastChar) && !this.state.usedIdioms.has(idiom));
-
-          if (wrongIdioms.length === 0) {
-            return { success: false, message: '当前没有可排除的选项', coinsRemaining: player.coins };
-          }
-
-          const eliminated = wrongIdioms[Math.floor(Math.random() * wrongIdioms.length)];
+        if (usedMatchingIdioms.length > 0) {
+          const eliminated = usedMatchingIdioms[Math.floor(Math.random() * usedMatchingIdioms.length)];
           player.coins -= config.cost;
           return {
             success: true,
-            message: `消耗${config.cost}金币，「${eliminated}」不是正确答案！`,
+            message: `消耗${config.cost}金币，「${eliminated}」已被使用，不可再用！`,
             itemType,
             data: { eliminated },
             coinsRemaining: player.coins,
           };
         }
 
-        const eliminated = usedMatchingIdioms[Math.floor(Math.random() * usedMatchingIdioms.length)];
+        const wrongIdioms = Array.from(allIdioms)
+          .filter(idiom => !idiom.startsWith(lastChar) && !this.state.usedIdioms.has(idiom));
+
+        if (wrongIdioms.length === 0) {
+          return { success: false, message: '当前没有可排除的选项', coinsRemaining: player.coins };
+        }
+
+        const eliminated = wrongIdioms[Math.floor(Math.random() * wrongIdioms.length)];
         player.coins -= config.cost;
         return {
           success: true,
-          message: `消耗${config.cost}金币，「${eliminated}」已被使用，不可再用！`,
+          message: `消耗${config.cost}金币，「${eliminated}」首字不匹配，不是正确答案！`,
           itemType,
           data: { eliminated },
           coinsRemaining: player.coins,
