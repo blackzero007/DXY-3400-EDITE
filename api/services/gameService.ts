@@ -82,8 +82,8 @@ class GameService {
       return { success: false, message: '请输入成语' };
     }
 
-    if (trimmedAnswer.length < 4) {
-      return { success: false, message: '成语至少4个字' };
+    if (trimmedAnswer.length !== 4) {
+      return { success: false, message: '必须是四字成语' };
     }
 
     if (!isValidIdiom(trimmedAnswer)) {
