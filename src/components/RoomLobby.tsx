@@ -73,7 +73,7 @@ export function RoomLobby() {
             <span>房间大厅</span>
           </h2>
           <span className="room-count-badge">
-            {rooms.length} 个公开房间
+            {rooms.length} 个房间
           </span>
         </div>
         <div className="lobby-right">
@@ -99,7 +99,7 @@ export function RoomLobby() {
             <div className="empty-icon">
               <Play size={48} />
             </div>
-            <p className="empty-title">暂无公开房间</p>
+            <p className="empty-title">暂无房间</p>
             <p className="empty-subtitle">点击右上角「创建房间」按钮，开始你的第一场接龙之旅吧！</p>
             <button className="btn-create-large" onClick={() => setShowCreateModal(true)}>
               <Plus size={20} />

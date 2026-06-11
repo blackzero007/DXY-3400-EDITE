@@ -29,7 +29,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
   }
 
   function emitRoomList() {
-    io.emit('room_list', roomService.listPublicRooms());
+    io.emit('room_list', roomService.listAllRooms());
   }
 
   function broadcastRoomDestroyed(roomId: string) {
@@ -40,10 +40,10 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
   io.on('connection', (socket: Socket) => {
     console.log(`Player connected: ${socket.id}`);
 
-    socket.emit('room_list', roomService.listPublicRooms());
+    socket.emit('room_list', roomService.listAllRooms());
 
     socket.on('get_room_list', () => {
-      socket.emit('room_list', roomService.listPublicRooms());
+      socket.emit('room_list', roomService.listAllRooms());
     });
 
     socket.on('create_room', (data: { name: string; maxPlayers: number; isPrivate: boolean; password?: string; nickname: string }) => {
