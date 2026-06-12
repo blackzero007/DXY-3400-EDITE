@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useGameSocket } from '../hooks/useGameSocket';
+import { useGameStore } from '../store/useGameStore';
 import { CreateRoomModal } from './CreateRoomModal';
 import { JoinRoomModal } from './JoinRoomModal';
 import type { RoomInfo } from '../types/game';
@@ -13,13 +14,21 @@ import {
   Clock,
   Gamepad2,
   Crown,
+  Trophy,
+  Zap,
+  ChevronRight,
 } from 'lucide-react';
 
 export function RoomLobby() {
-  const { rooms, createRoom, joinRoom, getRoomList, isConnected } = useGameSocket();
+  const { rooms, createRoom, joinRoom, getRoomList, isConnected, getDailyChallengeInfo, dailyChallengeInfo } = useGameSocket();
+  const { setView } = useGameStore();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState<RoomInfo | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  useEffect(() => {
+    getDailyChallengeInfo();
+  }, [getDailyChallengeInfo]);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -63,6 +72,34 @@ export function RoomLobby() {
           </div>
           <h1 className="lobby-title">成语接龙大乱斗</h1>
           <p className="lobby-subtitle">比拼词汇量，看谁接得快！选择一个房间开始游戏，或者创建自己的房间邀请好友一起玩</p>
+        </div>
+      </div>
+
+      <div className="daily-challenge-entry" onClick={() => setView('daily_challenge')}>
+        <div className="daily-entry-left">
+          <div className="daily-entry-icon">
+            <Trophy size={28} />
+          </div>
+          <div className="daily-entry-info">
+            <h3 className="daily-entry-title">
+              每日挑战
+              <span className="daily-entry-badge">
+                <Zap size={12} />
+                限时
+              </span>
+            </h3>
+            <p className="daily-entry-desc">
+              {dailyChallengeInfo?.hasPlayedToday
+                ? `今日已完成 · ${dailyChallengeInfo.todayScore}分`
+                : '10道固定题目 · 全服玩家同场竞技'}
+            </p>
+          </div>
+        </div>
+        <div className="daily-entry-right">
+          <span className="daily-entry-score">
+            最佳 {dailyChallengeInfo?.bestScore || 0}
+          </span>
+          <ChevronRight size={20} className="daily-entry-arrow" />
         </div>
       </div>
 
@@ -246,6 +283,100 @@ export function RoomLobby() {
           margin-left: auto;
           margin-right: auto;
           line-height: 1.8;
+        }
+        .daily-challenge-entry {
+          background: linear-gradient(135deg, rgba(209, 58, 51, 0.06) 0%, rgba(212, 175, 55, 0.12) 100%);
+          border-radius: 16px;
+          padding: 20px 24px;
+          margin-bottom: 30px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border: 2px solid rgba(212, 175, 55, 0.3);
+          cursor: pointer;
+          transition: all 0.3s ease;
+          position: relative;
+          overflow: hidden;
+        }
+        .daily-challenge-entry::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 3px;
+          background: linear-gradient(90deg, #d4af37, #d13a33, #d4af37);
+        }
+        .daily-challenge-entry:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 8px 25px rgba(209, 58, 51, 0.15);
+          border-color: rgba(209, 58, 51, 0.4);
+        }
+        .daily-entry-left {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+        .daily-entry-icon {
+          width: 56px;
+          height: 56px;
+          background: linear-gradient(135deg, #d13a33, #d4af37);
+          border-radius: 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: white;
+          box-shadow: 0 4px 12px rgba(209, 58, 51, 0.3);
+        }
+        .daily-entry-info {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+        .daily-entry-title {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-family: "ZCOOL XiaoWei", serif;
+          font-size: 1.25rem;
+          color: #922824;
+          margin: 0;
+          font-weight: 500;
+        }
+        .daily-entry-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          padding: 2px 10px;
+          background: linear-gradient(135deg, #d4af37, #c79a23);
+          color: white;
+          border-radius: 12px;
+          font-size: 0.7rem;
+          font-family: "Noto Serif SC", serif;
+        }
+        .daily-entry-desc {
+          color: #7d6f56;
+          font-size: 0.9rem;
+          margin: 0;
+        }
+        .daily-entry-right {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .daily-entry-score {
+          font-family: "ZCOOL XiaoWei", serif;
+          font-size: 1.1rem;
+          color: #c79a23;
+          font-weight: 600;
+        }
+        .daily-entry-arrow {
+          color: #b5ac97;
+          transition: transform 0.2s ease;
+        }
+        .daily-challenge-entry:hover .daily-entry-arrow {
+          transform: translateX(4px);
+          color: #d13a33;
         }
         .lobby-toolbar {
           display: flex;

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { GameState, Player, AnswerResult, ChatMessage, Room, RoomInfo, ItemResult, ItemType } from '../types/game';
+import type { DailyChallengeInfo, DailyChallengeResult, DailyChallengeFinalResult, DailyChallengeStarted } from '../types/dailyChallenge';
 
 interface GameStore extends GameState {
   currentPlayerId: string | null;
@@ -12,13 +13,23 @@ interface GameStore extends GameState {
 
   currentRoom: Room | null;
   rooms: RoomInfo[];
-  view: 'lobby' | 'game';
+  view: 'lobby' | 'game' | 'daily_challenge';
 
   coins: number;
   lastItemResult: ItemResult | null;
   hintSuggestions: string[];
   hintEliminated: string | null;
   autofillValue: string | null;
+
+  dailyChallengeInfo: DailyChallengeInfo | null;
+  dailyChallengeStarted: DailyChallengeStarted | null;
+  dailyChallengeResult: DailyChallengeResult | null;
+  dailyChallengeFinal: DailyChallengeFinalResult | null;
+  dailyChallengeCurrentIdiom: string;
+  dailyChallengeChain: string[];
+  dailyChallengeScore: number;
+  dailyChallengeRound: number;
+  dailyChallengeTimeRemaining: number;
 
   setGameState: (state: Partial<GameState>) => void;
   setCurrentPlayer: (id: string, nickname: string) => void;
@@ -29,7 +40,7 @@ interface GameStore extends GameState {
   setCurrentRoom: (room: Room | null) => void;
   setRooms: (rooms: RoomInfo[]) => void;
   removeRoom: (roomId: string) => void;
-  setView: (view: 'lobby' | 'game') => void;
+  setView: (view: 'lobby' | 'game' | 'daily_challenge') => void;
 
   setCoins: (coins: number) => void;
   setLastItemResult: (result: ItemResult | null) => void;
@@ -37,6 +48,17 @@ interface GameStore extends GameState {
   setHintEliminated: (eliminated: string | null) => void;
   setAutofillValue: (value: string | null) => void;
   clearHints: () => void;
+
+  setDailyChallengeInfo: (info: DailyChallengeInfo) => void;
+  setDailyChallengeStarted: (data: DailyChallengeStarted) => void;
+  setDailyChallengeResult: (result: DailyChallengeResult) => void;
+  setDailyChallengeFinal: (result: DailyChallengeFinalResult) => void;
+  setDailyChallengeTimeRemaining: (time: number) => void;
+  setDailyChallengeCurrentIdiom: (idiom: string) => void;
+  addDailyChallengeChain: (idiom: string) => void;
+  setDailyChallengeScore: (score: number) => void;
+  setDailyChallengeRound: (round: number) => void;
+  resetDailyChallenge: () => void;
 
   reset: () => void;
   resetGame: () => void;
@@ -73,6 +95,16 @@ export const useGameStore = create<GameStore>((set) => ({
   hintEliminated: null,
   autofillValue: null,
 
+  dailyChallengeInfo: null,
+  dailyChallengeStarted: null,
+  dailyChallengeResult: null,
+  dailyChallengeFinal: null,
+  dailyChallengeCurrentIdiom: '',
+  dailyChallengeChain: [],
+  dailyChallengeScore: 0,
+  dailyChallengeRound: 0,
+  dailyChallengeTimeRemaining: 15,
+
   setGameState: (state) => set((prev) => ({ ...prev, ...state })),
   
   setCurrentPlayer: (id, nickname) => set({
@@ -108,6 +140,37 @@ export const useGameStore = create<GameStore>((set) => ({
   setHintEliminated: (eliminated) => set({ hintEliminated: eliminated }),
   setAutofillValue: (value) => set({ autofillValue: value }),
   clearHints: () => set({ hintSuggestions: [], hintEliminated: null, autofillValue: null, lastItemResult: null }),
+
+  setDailyChallengeInfo: (info) => set({ dailyChallengeInfo: info }),
+  setDailyChallengeStarted: (data) => set({
+    dailyChallengeStarted: data,
+    dailyChallengeCurrentIdiom: data.firstIdiom,
+    dailyChallengeChain: [data.firstIdiom],
+    dailyChallengeScore: 0,
+    dailyChallengeRound: 1,
+    dailyChallengeTimeRemaining: data.timeRemaining,
+    dailyChallengeResult: null,
+    dailyChallengeFinal: null,
+  }),
+  setDailyChallengeResult: (result) => set({ dailyChallengeResult: result }),
+  setDailyChallengeFinal: (result) => set({ dailyChallengeFinal: result }),
+  setDailyChallengeTimeRemaining: (time) => set({ dailyChallengeTimeRemaining: time }),
+  setDailyChallengeCurrentIdiom: (idiom) => set({ dailyChallengeCurrentIdiom: idiom }),
+  addDailyChallengeChain: (idiom) => set((state) => ({
+    dailyChallengeChain: [...state.dailyChallengeChain, idiom],
+  })),
+  setDailyChallengeScore: (score) => set({ dailyChallengeScore: score }),
+  setDailyChallengeRound: (round) => set({ dailyChallengeRound: round }),
+  resetDailyChallenge: () => set({
+    dailyChallengeStarted: null,
+    dailyChallengeResult: null,
+    dailyChallengeFinal: null,
+    dailyChallengeCurrentIdiom: '',
+    dailyChallengeChain: [],
+    dailyChallengeScore: 0,
+    dailyChallengeRound: 0,
+    dailyChallengeTimeRemaining: 15,
+  }),
 
   resetGame: () => set({
     ...initialGameState,

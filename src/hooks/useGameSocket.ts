@@ -1,5 +1,6 @@
 import { io, Socket } from 'socket.io-client';
 import type { GameState, AnswerResult, ChatMessage, Player, Room, RoomInfo, ItemResult, ItemType } from '../types/game';
+import type { DailyChallengeInfo, DailyChallengeResult, DailyChallengeFinalResult, DailyChallengeStarted } from '../types/dailyChallenge';
 import { useGameStore } from '../store/useGameStore';
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || '';
@@ -149,6 +150,57 @@ function setupSocketListeners() {
   sock.on('chat_message', (msg: ChatMessage) => {
     useGameStore.getState().addMessage(msg);
   });
+
+  sock.on('daily_challenge_info', (info: DailyChallengeInfo) => {
+    useGameStore.getState().setDailyChallengeInfo(info);
+  });
+
+  sock.on('daily_challenge_started', (data: DailyChallengeStarted) => {
+    useGameStore.getState().setDailyChallengeStarted(data);
+  });
+
+  sock.on('daily_challenge_result', (result: DailyChallengeResult) => {
+    const state = useGameStore.getState();
+    state.setDailyChallengeResult(result);
+
+    if (result.isCorrect && result.idiom) {
+      state.addDailyChallengeChain(result.idiom);
+      state.setDailyChallengeCurrentIdiom(result.idiom);
+    } else if (result.correctAnswer) {
+      state.addDailyChallengeChain(result.correctAnswer);
+      state.setDailyChallengeCurrentIdiom(result.correctAnswer);
+    }
+
+    if (result.score !== undefined) {
+      state.setDailyChallengeScore(result.score);
+    }
+
+    if (result.round !== undefined && !result.isComplete) {
+      state.setDailyChallengeRound(result.round);
+      state.setDailyChallengeTimeRemaining(15);
+    }
+
+    if (result.isComplete) {
+      sock.emit('daily_challenge_final_result');
+    }
+  });
+
+  sock.on('daily_challenge_final', (result: DailyChallengeFinalResult) => {
+    useGameStore.getState().setDailyChallengeFinal(result);
+    const info = useGameStore.getState().dailyChallengeInfo;
+    if (info) {
+      useGameStore.getState().setDailyChallengeInfo({
+        ...info,
+        hasPlayedToday: true,
+        todayScore: result.score,
+        bestScore: result.bestScore,
+      });
+    }
+  });
+
+  sock.on('daily_challenge_error', (data: { message: string }) => {
+    alert(data.message);
+  });
 }
 
 export function initGameSocket() {
@@ -193,10 +245,43 @@ export function sendChatMessage(message: string) {
   getSocket().emit('chat_message', { message });
 }
 
+export function getDailyChallengeInfo() {
+  getSocket().emit('daily_challenge_info');
+}
+
+export function startDailyChallenge(nickname: string) {
+  getSocket().emit('daily_challenge_start', { nickname });
+}
+
+export function submitDailyChallengeAnswer(answer: string) {
+  getSocket().emit('daily_challenge_answer', { answer });
+}
+
+export function skipDailyChallengeRound() {
+  getSocket().emit('daily_challenge_skip');
+}
+
 export function useGameSocket() {
   initGameSocket();
 
-  const { isJoined, currentPlayerId, currentPlayerNickname, currentRoom, rooms, view, coins } = useGameStore();
+  const {
+    isJoined,
+    currentPlayerId,
+    currentPlayerNickname,
+    currentRoom,
+    rooms,
+    view,
+    coins,
+    dailyChallengeInfo,
+    dailyChallengeStarted,
+    dailyChallengeResult,
+    dailyChallengeFinal,
+    dailyChallengeCurrentIdiom,
+    dailyChallengeChain,
+    dailyChallengeScore,
+    dailyChallengeRound,
+    dailyChallengeTimeRemaining,
+  } = useGameStore();
 
   return {
     createRoom,
@@ -215,5 +300,18 @@ export function useGameSocket() {
     view,
     coins,
     isConnected: socket?.connected ?? false,
+    getDailyChallengeInfo,
+    startDailyChallenge,
+    submitDailyChallengeAnswer,
+    skipDailyChallengeRound,
+    dailyChallengeInfo,
+    dailyChallengeStarted,
+    dailyChallengeResult,
+    dailyChallengeFinal,
+    dailyChallengeCurrentIdiom,
+    dailyChallengeChain,
+    dailyChallengeScore,
+    dailyChallengeRound,
+    dailyChallengeTimeRemaining,
   };
 }

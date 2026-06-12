@@ -1,7 +1,9 @@
 import { Server as SocketIOServer, Socket } from 'socket.io';
 import { Server as HttpServer } from 'http';
 import { roomService } from '../services/roomService.js';
-import type { AnswerResult, RoomInfo, ItemType } from '../types/game.js';
+import { dailyChallengeService } from '../services/dailyChallengeService.js';
+import type { AnswerResult, ItemType } from '../types/game.js';
+import type { DailyChallengeResult } from '../types/dailyChallenge.js';
 
 const ROOM_EVENT_PREFIX = 'room:';
 
@@ -312,6 +314,57 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       };
 
       io.to(roomId).emit('chat_message', chatMessage);
+    });
+
+    socket.on('daily_challenge_info', () => {
+      const info = dailyChallengeService.getInfo(socket.id);
+      socket.emit('daily_challenge_info', info);
+    });
+
+    socket.on('daily_challenge_start', (data: { nickname: string }) => {
+      try {
+        const result = dailyChallengeService.startChallenge(socket.id, data.nickname || '');
+        socket.emit('daily_challenge_started', result);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : '开始挑战失败';
+        socket.emit('daily_challenge_error', { message });
+      }
+    });
+
+    socket.on('daily_challenge_answer', (data: { answer: string }) => {
+      const result: DailyChallengeResult = dailyChallengeService.submitAnswer(
+        socket.id,
+        data.answer || ''
+      );
+      socket.emit('daily_challenge_result', result);
+
+      if (result.isComplete) {
+        const finalResult = dailyChallengeService.getFinalResult(socket.id);
+        if (finalResult) {
+          socket.emit('daily_challenge_final', finalResult);
+        }
+      }
+    });
+
+    socket.on('daily_challenge_skip', () => {
+      const result: DailyChallengeResult = dailyChallengeService.skipRound(socket.id);
+      socket.emit('daily_challenge_result', result);
+
+      if (result.isComplete) {
+        const finalResult = dailyChallengeService.getFinalResult(socket.id);
+        if (finalResult) {
+          socket.emit('daily_challenge_final', finalResult);
+        }
+      }
+    });
+
+    socket.on('daily_challenge_final_result', () => {
+      const finalResult = dailyChallengeService.getFinalResult(socket.id);
+      if (finalResult) {
+        socket.emit('daily_challenge_final', finalResult);
+      } else {
+        socket.emit('daily_challenge_error', { message: '暂无结果' });
+      }
     });
 
     socket.on('disconnect', () => {
