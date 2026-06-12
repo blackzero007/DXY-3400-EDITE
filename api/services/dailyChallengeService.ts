@@ -81,7 +81,7 @@ class DailyChallengeService {
     chain.push(startIdiom);
     usedIdioms.add(startIdiom);
 
-    for (let i = 1; i < TOTAL_ROUNDS; i++) {
+    for (let i = 1; i <= TOTAL_ROUNDS; i++) {
       const lastChar = getLastChar(chain[i - 1]);
       const validNext = idioms.filter(
         (idiom) => getFirstChar(idiom) === lastChar && !usedIdioms.has(idiom)
@@ -97,7 +97,7 @@ class DailyChallengeService {
       usedIdioms.add(nextIdiom);
     }
 
-    while (chain.length < TOTAL_ROUNDS) {
+    while (chain.length <= TOTAL_ROUNDS) {
       chain.push(chain[chain.length - 1]);
     }
 
