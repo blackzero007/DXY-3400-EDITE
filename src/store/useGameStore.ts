@@ -13,7 +13,7 @@ interface GameStore extends GameState {
 
   currentRoom: Room | null;
   rooms: RoomInfo[];
-  view: 'lobby' | 'game' | 'daily_challenge';
+  view: 'lobby' | 'game' | 'daily_challenge' | 'collection';
 
   coins: number;
   lastItemResult: ItemResult | null;
@@ -40,7 +40,7 @@ interface GameStore extends GameState {
   setCurrentRoom: (room: Room | null) => void;
   setRooms: (rooms: RoomInfo[]) => void;
   removeRoom: (roomId: string) => void;
-  setView: (view: 'lobby' | 'game' | 'daily_challenge') => void;
+  setView: (view: 'lobby' | 'game' | 'daily_challenge' | 'collection') => void;
 
   setCoins: (coins: number) => void;
   setLastItemResult: (result: ItemResult | null) => void;

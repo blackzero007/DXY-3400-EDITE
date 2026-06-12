@@ -7,6 +7,7 @@ import { ChatPanel } from '../components/ChatPanel';
 import { ScoreAnimation } from '../components/ScoreAnimation';
 import { RoomLobby } from '../components/RoomLobby';
 import { DailyChallenge } from '../components/DailyChallenge';
+import { CollectionPage } from '../components/CollectionPage';
 import { useGameSocket } from '../hooks/useGameSocket';
 import { useGameStore } from '../store/useGameStore';
 import { LogOut, Home as HomeIcon, Users, Lock, Unlock, Coins } from 'lucide-react';
@@ -28,6 +29,10 @@ export function Home() {
 
   if (view === 'daily_challenge') {
     return <DailyChallenge />;
+  }
+
+  if (view === 'collection') {
+    return <CollectionPage />;
   }
 
   return (

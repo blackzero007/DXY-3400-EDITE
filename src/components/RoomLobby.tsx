@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useGameSocket } from '../hooks/useGameSocket';
 import { useGameStore } from '../store/useGameStore';
+import { useCollectionStore } from '../store/useCollectionStore';
 import { CreateRoomModal } from './CreateRoomModal';
 import { JoinRoomModal } from './JoinRoomModal';
 import type { RoomInfo } from '../types/game';
@@ -17,11 +18,13 @@ import {
   Trophy,
   Zap,
   ChevronRight,
+  BookOpen,
 } from 'lucide-react';
 
 export function RoomLobby() {
   const { rooms, createRoom, joinRoom, getRoomList, isConnected, getDailyChallengeInfo, dailyChallengeInfo } = useGameSocket();
   const { setView } = useGameStore();
+  const collectionCount = useCollectionStore(s => s.getCollectedCount());
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedRoom, setSelectedRoom] = useState<RoomInfo | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -100,6 +103,25 @@ export function RoomLobby() {
             最佳 {dailyChallengeInfo?.bestScore || 0}
           </span>
           <ChevronRight size={20} className="daily-entry-arrow" />
+        </div>
+      </div>
+
+      <div className="collection-entry" onClick={() => setView('collection')}>
+        <div className="collection-entry-left">
+          <div className="collection-entry-icon">
+            <BookOpen size={28} />
+          </div>
+          <div className="collection-entry-info">
+            <h3 className="collection-entry-title">成语图鉴</h3>
+            <p className="collection-entry-desc">
+              {collectionCount > 0
+                ? `已收集 ${collectionCount} 个成语`
+                : '收集游戏中遇到的成语'}
+            </p>
+          </div>
+        </div>
+        <div className="collection-entry-right">
+          <ChevronRight size={20} className="collection-entry-arrow" />
         </div>
       </div>
 
@@ -288,7 +310,7 @@ export function RoomLobby() {
           background: linear-gradient(135deg, rgba(209, 58, 51, 0.06) 0%, rgba(212, 175, 55, 0.12) 100%);
           border-radius: 16px;
           padding: 20px 24px;
-          margin-bottom: 30px;
+          margin-bottom: 12px;
           display: flex;
           justify-content: space-between;
           align-items: center;
@@ -377,6 +399,83 @@ export function RoomLobby() {
         .daily-challenge-entry:hover .daily-entry-arrow {
           transform: translateX(4px);
           color: #d13a33;
+        }
+        .collection-entry {
+          background: linear-gradient(135deg, rgba(66, 149, 125, 0.06) 0%, rgba(212, 175, 55, 0.10) 100%);
+          border-radius: 16px;
+          padding: 20px 24px;
+          margin-bottom: 30px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border: 2px solid rgba(66, 149, 125, 0.3);
+          cursor: pointer;
+          transition: all 0.3s ease;
+          position: relative;
+          overflow: hidden;
+        }
+        .collection-entry::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 3px;
+          background: linear-gradient(90deg, #42957d, #d4af37, #42957d);
+        }
+        .collection-entry:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 8px 25px rgba(66, 149, 125, 0.15);
+          border-color: rgba(66, 149, 125, 0.5);
+        }
+        .collection-entry-left {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+        .collection-entry-icon {
+          width: 56px;
+          height: 56px;
+          background: linear-gradient(135deg, #42957d, #d4af37);
+          border-radius: 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: white;
+          box-shadow: 0 4px 12px rgba(66, 149, 125, 0.3);
+        }
+        .collection-entry-info {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+        .collection-entry-title {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-family: "ZCOOL XiaoWei", serif;
+          font-size: 1.25rem;
+          color: #3c7a63;
+          margin: 0;
+          font-weight: 500;
+        }
+        .collection-entry-desc {
+          color: #7d6f56;
+          font-size: 0.9rem;
+          margin: 0;
+        }
+        .collection-entry-right {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .collection-entry-arrow {
+          color: #b5ac97;
+          transition: transform 0.2s ease;
+        }
+        .collection-entry:hover .collection-entry-arrow {
+          transform: translateX(4px);
+          color: #42957d;
         }
         .lobby-toolbar {
           display: flex;

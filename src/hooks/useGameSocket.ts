@@ -2,6 +2,7 @@ import { io, Socket } from 'socket.io-client';
 import type { GameState, AnswerResult, ChatMessage, Player, Room, RoomInfo, ItemResult, ItemType } from '../types/game';
 import type { DailyChallengeInfo, DailyChallengeResult, DailyChallengeFinalResult, DailyChallengeStarted } from '../types/dailyChallenge';
 import { useGameStore } from '../store/useGameStore';
+import { useCollectionStore } from '../store/useCollectionStore';
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || '';
 
@@ -97,6 +98,14 @@ function setupSocketListeners() {
 
   sock.on('game_state', (state: GameState) => {
     useGameStore.getState().setGameState(state);
+    const toUnlock: string[] = [];
+    if (state.currentIdiom) toUnlock.push(state.currentIdiom);
+    for (const idiom of state.chain) {
+      if (idiom) toUnlock.push(idiom);
+    }
+    if (toUnlock.length > 0) {
+      useCollectionStore.getState().unlockIdioms(toUnlock);
+    }
   });
 
   sock.on('player_joined', (player: Player) => {
@@ -123,6 +132,13 @@ function setupSocketListeners() {
     const currentPlayer = data.gameState.players.find((p: Player) => p.id === state.currentPlayerId);
     if (currentPlayer) {
       state.setCoins(currentPlayer.coins);
+    }
+
+    const toUnlock: string[] = [];
+    if (data.newIdiom) toUnlock.push(data.newIdiom);
+    if (data.gameState.currentIdiom) toUnlock.push(data.gameState.currentIdiom);
+    if (toUnlock.length > 0) {
+      useCollectionStore.getState().unlockIdioms(toUnlock);
     }
   });
 
@@ -157,6 +173,9 @@ function setupSocketListeners() {
 
   sock.on('daily_challenge_started', (data: DailyChallengeStarted) => {
     useGameStore.getState().setDailyChallengeStarted(data);
+    if (data.firstIdiom) {
+      useCollectionStore.getState().unlockIdiom(data.firstIdiom);
+    }
   });
 
   sock.on('daily_challenge_result', (result: DailyChallengeResult) => {
@@ -166,9 +185,11 @@ function setupSocketListeners() {
     if (result.isCorrect && result.idiom) {
       state.addDailyChallengeChain(result.idiom);
       state.setDailyChallengeCurrentIdiom(result.idiom);
+      useCollectionStore.getState().unlockIdiom(result.idiom);
     } else if (result.correctAnswer) {
       state.addDailyChallengeChain(result.correctAnswer);
       state.setDailyChallengeCurrentIdiom(result.correctAnswer);
+      useCollectionStore.getState().unlockIdiom(result.correctAnswer);
     }
 
     if (result.score !== undefined) {
