@@ -1,8 +1,10 @@
 import { io, Socket } from 'socket.io-client';
 import type { GameState, AnswerResult, ChatMessage, Player, Room, RoomInfo, ItemResult, ItemType } from '../types/game';
 import type { DailyChallengeInfo, DailyChallengeResult, DailyChallengeFinalResult, DailyChallengeStarted } from '../types/dailyChallenge';
+import type { AchievementType, AchievementUnlockedEvent, PlayerAchievementProgress } from '../types/achievement';
 import { useGameStore } from '../store/useGameStore';
 import { useCollectionStore } from '../store/useCollectionStore';
+import { useAchievementStore, type PlayerStats, type AvailableTitle } from '../store/useAchievementStore';
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || '';
 
@@ -56,11 +58,18 @@ function setupSocketListeners() {
     alert(data.message || '房间已关闭');
   });
 
-  sock.on('room_created', (data: { room: Room; playerId: string; nickname: string; score: number }) => {
+  sock.on('room_created', (data: { room: Room; playerId: string; nickname: string; score: number; achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats; availableTitles: AvailableTitle[] }) => {
     const state = useGameStore.getState();
     state.setCurrentRoom(data.room);
     state.setCurrentPlayer(data.playerId, data.nickname);
     useCollectionStore.getState().switchPlayer(data.playerId);
+    useAchievementStore.getState().setAchievementData({
+      achievements: data.achievements,
+      achievementProgress: data.achievementProgress,
+      equippedTitle: data.equippedTitle,
+      stats: data.stats,
+    });
+    useAchievementStore.getState().setAvailableTitles(data.availableTitles);
     state.setView('game');
     state.resetGame();
     state.addMessage({
@@ -73,11 +82,18 @@ function setupSocketListeners() {
     });
   });
 
-  sock.on('joined_room', (data: { room: Room; playerId: string; nickname: string; score: number }) => {
+  sock.on('joined_room', (data: { room: Room; playerId: string; nickname: string; score: number; achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats; availableTitles: AvailableTitle[] }) => {
     const state = useGameStore.getState();
     state.setCurrentRoom(data.room);
     state.setCurrentPlayer(data.playerId, data.nickname);
     useCollectionStore.getState().switchPlayer(data.playerId);
+    useAchievementStore.getState().setAchievementData({
+      achievements: data.achievements,
+      achievementProgress: data.achievementProgress,
+      equippedTitle: data.equippedTitle,
+      stats: data.stats,
+    });
+    useAchievementStore.getState().setAvailableTitles(data.availableTitles);
     state.setView('game');
     state.resetGame();
   });
@@ -90,7 +106,7 @@ function setupSocketListeners() {
     alert(data.message);
   });
 
-  sock.on('left_room', (data: { roomId: string }) => {
+  sock.on('left_room', () => {
     const state = useGameStore.getState();
     state.setCurrentRoom(null);
     state.setView('lobby');
@@ -224,6 +240,34 @@ function setupSocketListeners() {
   sock.on('daily_challenge_error', (data: { message: string }) => {
     alert(data.message);
   });
+
+  sock.on('achievement_unlocked', (event: AchievementUnlockedEvent) => {
+    useAchievementStore.getState().addUnlockedAchievement(event);
+  });
+
+  sock.on('title_equipped', (data: { title: string | null }) => {
+    useAchievementStore.getState().setEquippedTitle(data.title);
+  });
+
+  sock.on('player_title_updated', (data: { playerId: string; equippedTitle: string | null }) => {
+    const state = useGameStore.getState();
+    const updatedPlayers = state.players.map((p: Player) =>
+      p.id === data.playerId ? { ...p, equippedTitle: data.equippedTitle } : p
+    );
+    state.setGameState({ players: updatedPlayers });
+  });
+
+  sock.on('available_titles', (titles: AvailableTitle[]) => {
+    useAchievementStore.getState().setAvailableTitles(titles);
+  });
+
+  sock.on('achievement_progress', (data: { achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats }) => {
+    useAchievementStore.getState().setAchievementData(data);
+  });
+
+  sock.on('equip_title_error', (data: { message: string }) => {
+    alert(data.message);
+  });
 }
 
 export function initGameSocket() {
@@ -284,6 +328,22 @@ export function skipDailyChallengeRound() {
   getSocket().emit('daily_challenge_skip');
 }
 
+export function equipTitle(achievementId: AchievementType | null) {
+  getSocket().emit('equip_title', { achievementId });
+}
+
+export function getAvailableTitles() {
+  getSocket().emit('get_available_titles');
+}
+
+export function getAchievementProgress() {
+  getSocket().emit('get_achievement_progress');
+}
+
+export function checkCollectionAchievements(collectedCount: number) {
+  getSocket().emit('check_collection_achievements', { collectedCount });
+}
+
 export function useGameSocket() {
   initGameSocket();
 
@@ -305,6 +365,16 @@ export function useGameSocket() {
     dailyChallengeRound,
     dailyChallengeTimeRemaining,
   } = useGameStore();
+
+  const {
+    unlockedAchievements,
+    achievementProgress,
+    equippedTitle,
+    availableTitles,
+    unlockedNotifications,
+    showAchievementPanel,
+    stats,
+  } = useAchievementStore();
 
   return {
     createRoom,
@@ -336,5 +406,16 @@ export function useGameSocket() {
     dailyChallengeScore,
     dailyChallengeRound,
     dailyChallengeTimeRemaining,
+    equipTitle,
+    getAvailableTitles,
+    getAchievementProgress,
+    checkCollectionAchievements,
+    unlockedAchievements,
+    achievementProgress,
+    equippedTitle,
+    availableTitles,
+    unlockedNotifications,
+    showAchievementPanel,
+    stats,
   };
 }

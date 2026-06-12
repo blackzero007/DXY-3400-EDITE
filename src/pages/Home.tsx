@@ -8,18 +8,34 @@ import { ScoreAnimation } from '../components/ScoreAnimation';
 import { RoomLobby } from '../components/RoomLobby';
 import { DailyChallenge } from '../components/DailyChallenge';
 import { CollectionPage } from '../components/CollectionPage';
+import { AchievementPanel } from '../components/AchievementPanel';
+import { AchievementNotification } from '../components/AchievementNotification';
 import { useGameSocket } from '../hooks/useGameSocket';
 import { useGameStore } from '../store/useGameStore';
-import { LogOut, Home as HomeIcon, Users, Lock, Unlock, Coins } from 'lucide-react';
+import { useAchievementStore } from '../store/useAchievementStore';
+import { useCollectionStore } from '../store/useCollectionStore';
+import { LogOut, Home as HomeIcon, Users, Lock, Unlock, Coins, Trophy } from 'lucide-react';
 
 export function Home() {
   useGameSocket();
   const { view, currentRoom, isJoined, currentPlayerNickname, coins } = useGameStore();
-  const { leaveRoom } = useGameSocket();
+  const { showAchievementPanel, setShowAchievementPanel, getUnlockedCount, getTotalCount } = useAchievementStore();
+  const { leaveRoom, checkCollectionAchievements } = useGameSocket();
 
   const handleLeaveRoom = () => {
     if (confirm('确定要离开房间吗？')) {
       leaveRoom();
+    }
+  };
+
+  const toggleAchievementPanel = () => {
+    const newShow = !showAchievementPanel;
+    setShowAchievementPanel(newShow);
+    if (newShow) {
+      const collectionCount = useCollectionStore.getState().getCollectedCount();
+      if (collectionCount > 0 && isJoined) {
+        checkCollectionAchievements(collectionCount);
+      }
     }
   };
 
@@ -67,6 +83,14 @@ export function Home() {
                 <span className="player-label">玩家：</span>
                 <span className="player-name-display">{currentPlayerNickname}</span>
               </div>
+              <button
+                className="achievement-btn"
+                onClick={toggleAchievementPanel}
+                title="成就系统"
+              >
+                <Trophy size={16} />
+                <span className="achievement-count">{getUnlockedCount()}/{getTotalCount()}</span>
+              </button>
               <div className="coin-info">
                 <Coins size={16} className="coin-icon-lucide" />
                 <span className="coin-value">{coins}</span>
@@ -127,7 +151,34 @@ export function Home() {
         <p>成语接龙大乱斗 · 传承中华文化</p>
       </footer>
 
+      <AchievementNotification />
+      {showAchievementPanel && <AchievementPanel />}
+
       <style>{`
+        .achievement-btn {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 6px 14px;
+          background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(255, 215, 0, 0.1));
+          border: 1px solid rgba(212, 175, 55, 0.5);
+          border-radius: 20px;
+          color: #a07d1c;
+          font-family: "Noto Serif SC", serif;
+          font-size: 0.85rem;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+        .achievement-btn:hover {
+          background: linear-gradient(135deg, rgba(212, 175, 55, 0.3), rgba(255, 215, 0, 0.2));
+          border-color: rgba(212, 175, 55, 0.7);
+          transform: translateY(-1px);
+          box-shadow: 0 2px 8px rgba(212, 175, 55, 0.2);
+        }
+        .achievement-count {
+          font-weight: 600;
+          font-family: "ZCOOL XiaoWei", serif;
+        }
         .back-to-lobby-btn {
           display: flex;
           align-items: center;

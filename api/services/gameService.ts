@@ -1,5 +1,10 @@
 import { GameState, Player, AnswerResult, ItemResult, ItemType, ITEM_CONFIGS } from '../types/game.js';
 import { isValidIdiom, getLastChar, getFirstChar, getRandomIdiom, getValidNextIdioms, getIdiomSet } from '../data/idioms.js';
+import {
+  initPlayerAchievements,
+  checkAchievementsOnAnswer,
+  checkAchievementsOnItemUse,
+} from './achievementService.js';
 
 export class GameService {
   private state: GameState;
@@ -41,6 +46,7 @@ export class GameService {
     if (existingPlayer) {
       existingPlayer.isOnline = true;
       existingPlayer.roomId = this.roomId;
+      initPlayerAchievements(existingPlayer);
       return existingPlayer;
     }
 
@@ -53,7 +59,24 @@ export class GameService {
       roomId: this.roomId,
       coins: 0,
       consecutiveCorrect: 0,
+      achievements: [],
+      achievementProgress: {},
+      equippedTitle: null,
+      stats: {
+        totalCorrect: 0,
+        maxConsecutive: 0,
+        chatMessages: 0,
+        itemsUsed: 0,
+        roomsCreated: 0,
+        firstPlaceCount: 0,
+        dailyChallengeCompleted: 0,
+        speedAnswers: 0,
+        radicalCounts: {},
+        answeredIdioms: new Set(),
+        perfectRoundCount: 0,
+      },
     };
+    initPlayerAchievements(player);
 
     this.state.players.push(player);
     
@@ -148,6 +171,8 @@ export class GameService {
 
     this.sortPlayers();
 
+    const achievements = checkAchievementsOnAnswer(player, trimmedAnswer, 0, this.state.roundStartTime);
+
     return {
       success: true,
       message: coinEarned > 0 ? `答对了！+${scoreEarned}分，+${coinEarned}金币` : `答对了！+${scoreEarned}分`,
@@ -155,6 +180,7 @@ export class GameService {
       playerNickname: player.nickname,
       score: scoreEarned,
       newIdiom: trimmedAnswer,
+      achievements: achievements.length > 0 ? achievements : undefined,
     };
   }
 
@@ -207,12 +233,14 @@ export class GameService {
         const suggestions = shuffled.slice(0, Math.min(3, shuffled.length));
 
         player.coins -= config.cost;
+        const achievements = checkAchievementsOnItemUse(player);
         return {
           success: true,
           message: `消耗${config.cost}金币，获得灵感提示！`,
           itemType,
           data: { suggestions },
           coinsRemaining: player.coins,
+          achievements: achievements.length > 0 ? achievements : undefined,
         };
       }
 
@@ -223,12 +251,14 @@ export class GameService {
         if (usedMatchingIdioms.length > 0) {
           const eliminated = usedMatchingIdioms[Math.floor(Math.random() * usedMatchingIdioms.length)];
           player.coins -= config.cost;
+          const achievements = checkAchievementsOnItemUse(player);
           return {
             success: true,
             message: `消耗${config.cost}金币，「${eliminated}」已被使用，不可再用！`,
             itemType,
             data: { eliminated },
             coinsRemaining: player.coins,
+            achievements: achievements.length > 0 ? achievements : undefined,
           };
         }
 
@@ -241,12 +271,14 @@ export class GameService {
 
         const eliminated = wrongIdioms[Math.floor(Math.random() * wrongIdioms.length)];
         player.coins -= config.cost;
+        const achievements = checkAchievementsOnItemUse(player);
         return {
           success: true,
           message: `消耗${config.cost}金币，「${eliminated}」首字不匹配，不是正确答案！`,
           itemType,
           data: { eliminated },
           coinsRemaining: player.coins,
+          achievements: achievements.length > 0 ? achievements : undefined,
         };
       }
 
@@ -260,12 +292,14 @@ export class GameService {
 
         const autofill = validNext[Math.floor(Math.random() * validNext.length)];
         player.coins -= config.cost;
+        const achievements = checkAchievementsOnItemUse(player);
         return {
           success: true,
           message: `消耗${config.cost}金币，自动填充！`,
           itemType,
           data: { autofill },
           coinsRemaining: player.coins,
+          achievements: achievements.length > 0 ? achievements : undefined,
         };
       }
 

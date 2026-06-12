@@ -2,10 +2,18 @@ import { Server as SocketIOServer, Socket } from 'socket.io';
 import { Server as HttpServer } from 'http';
 import { roomService } from '../services/roomService.js';
 import { dailyChallengeService } from '../services/dailyChallengeService.js';
+import {
+  checkAchievementsOnCreateRoom,
+  checkAchievementsOnChat,
+  equipTitle,
+  getAvailableTitles,
+  checkAchievementsOnCollection,
+  serializePlayerAchievements,
+  type AchievementUnlockedEvent,
+} from '../services/achievementService.js';
 import type { AnswerResult, ItemType } from '../types/game.js';
 import type { DailyChallengeResult } from '../types/dailyChallenge.js';
-
-const ROOM_EVENT_PREFIX = 'room:';
+import type { AchievementType } from '../types/achievement.js';
 
 export function setupSocketIO(server: HttpServer): SocketIOServer {
   const io = new SocketIOServer(server, {
@@ -14,10 +22,6 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       methods: ['GET', 'POST'],
     },
   });
-
-  function getPlayerGameService(socket: Socket) {
-    return roomService.getPlayerGameService(socket.id);
-  }
 
   function getPlayerRoomId(socket: Socket): string | undefined {
     return roomService.getPlayerRoomId(socket.id);
@@ -37,6 +41,14 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
   function broadcastRoomDestroyed(roomId: string) {
     io.emit('room_destroyed', { roomId });
     io.to(roomId).emit('room_closed', { message: '房间已关闭' });
+  }
+
+  function broadcastAchievements(socket: Socket, achievements: AchievementUnlockedEvent[]) {
+    if (achievements && achievements.length > 0) {
+      for (const achievement of achievements) {
+        socket.emit('achievement_unlocked', achievement);
+      }
+    }
   }
 
   io.on('connection', (socket: Socket) => {
@@ -85,6 +97,8 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       const gameService = roomService.getGameService(room.id)!;
       const player = gameService.getPlayer(socket.id)!;
 
+      const createRoomAchievements = checkAchievementsOnCreateRoom(player);
+
       socket.emit('room_created', {
         room: {
           id: room.id,
@@ -97,7 +111,11 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
         playerId: socket.id,
         nickname: player.nickname,
         score: player.score,
+        achievements: serializePlayerAchievements(player),
+        availableTitles: getAvailableTitles(player),
       });
+
+      broadcastAchievements(socket, createRoomAchievements);
 
       const playerInfo = {
         id: socket.id,
@@ -156,6 +174,8 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
         playerId: socket.id,
         nickname: player.nickname,
         score: player.score,
+        achievements: serializePlayerAchievements(player),
+        availableTitles: getAvailableTitles(player),
       });
 
       const playerInfo = {
@@ -251,6 +271,10 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       roomService.touchRoom(roomId);
       socket.emit('answer_result', result);
 
+      if (result.achievements) {
+        broadcastAchievements(socket, result.achievements);
+      }
+
       if (result.success) {
         io.to(roomId).emit('answer_success', {
           ...result,
@@ -287,6 +311,10 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       roomService.touchRoom(roomId);
       socket.emit('item_result', result);
 
+      if (result.achievements) {
+        broadcastAchievements(socket, result.achievements);
+      }
+
       if (result.success) {
         emitRoomState(roomId);
       }
@@ -304,11 +332,15 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
 
       roomService.touchRoom(roomId);
 
+      const chatAchievements = checkAchievementsOnChat(player);
+      broadcastAchievements(socket, chatAchievements);
+
       const chatMessage = {
         id: Date.now().toString(),
         type: 'player' as const,
         playerId: socket.id,
         nickname: player.nickname,
+        equippedTitle: player.equippedTitle,
         message: data.message,
         timestamp: Date.now(),
       };
@@ -365,6 +397,81 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       } else {
         socket.emit('daily_challenge_error', { message: '暂无结果' });
       }
+    });
+
+    socket.on('equip_title', (data: { achievementId: AchievementType | null }) => {
+      const roomId = getPlayerRoomId(socket);
+      if (!roomId) {
+        socket.emit('equip_title_error', { message: '请先加入房间' });
+        return;
+      }
+
+      const gameService = roomService.getGameService(roomId);
+      if (!gameService) {
+        socket.emit('equip_title_error', { message: '房间不存在' });
+        return;
+      }
+
+      const player = gameService.getPlayer(socket.id);
+      if (!player) {
+        socket.emit('equip_title_error', { message: '玩家不存在' });
+        return;
+      }
+
+      const success = equipTitle(player, data.achievementId);
+      if (success) {
+        socket.emit('title_equipped', {
+          achievementId: data.achievementId,
+          equippedTitle: player.equippedTitle,
+        });
+        io.to(roomId).emit('player_title_updated', {
+          playerId: socket.id,
+          equippedTitle: player.equippedTitle,
+        });
+        emitRoomState(roomId);
+      } else {
+        socket.emit('equip_title_error', { message: '无法装备该称号' });
+      }
+    });
+
+    socket.on('get_available_titles', () => {
+      const roomId = getPlayerRoomId(socket);
+      if (!roomId) return;
+
+      const gameService = roomService.getGameService(roomId);
+      if (!gameService) return;
+
+      const player = gameService.getPlayer(socket.id);
+      if (!player) return;
+
+      socket.emit('available_titles', getAvailableTitles(player));
+    });
+
+    socket.on('get_achievement_progress', () => {
+      const roomId = getPlayerRoomId(socket);
+      if (!roomId) return;
+
+      const gameService = roomService.getGameService(roomId);
+      if (!gameService) return;
+
+      const player = gameService.getPlayer(socket.id);
+      if (!player) return;
+
+      socket.emit('achievement_progress', serializePlayerAchievements(player));
+    });
+
+    socket.on('check_collection_achievements', (data: { collectedCount: number }) => {
+      const roomId = getPlayerRoomId(socket);
+      if (!roomId) return;
+
+      const gameService = roomService.getGameService(roomId);
+      if (!gameService) return;
+
+      const player = gameService.getPlayer(socket.id);
+      if (!player) return;
+
+      const achievements = checkAchievementsOnCollection(player, data.collectedCount);
+      broadcastAchievements(socket, achievements);
     });
 
     socket.on('disconnect', () => {

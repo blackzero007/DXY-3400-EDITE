@@ -1,5 +1,6 @@
 import { useGameStore } from '../store/useGameStore';
 import { Users, Circle } from 'lucide-react';
+import { TitleBadge } from './TitleBadge';
 
 export function PlayerList() {
   const { players, currentPlayerId } = useGameStore();
@@ -33,8 +34,11 @@ export function PlayerList() {
                 <Circle className="online-indicator" size={10} fill="currentColor" />
               </div>
               <div className="player-info">
-                <span className="player-name">
+                <span className="player-name" style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
                   {player.nickname}
+                  {player.equippedTitle && (
+                    <TitleBadge title={player.equippedTitle} size="sm" />
+                  )}
                   {player.id === currentPlayerId && <span className="me-badge">我</span>}
                 </span>
                 <span className="player-score">{player.score} 分</span>

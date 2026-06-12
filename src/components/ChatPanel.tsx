@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, KeyboardEvent } from 'react';
 import { useGameSocket } from '../hooks/useGameSocket';
 import { useGameStore } from '../store/useGameStore';
 import { Send } from 'lucide-react';
+import { TitleBadge } from './TitleBadge';
 
 export function ChatPanel() {
   const [message, setMessage] = useState('');
@@ -45,7 +46,12 @@ export function ChatPanel() {
               key={msg.id}
               className={`chat-message ${msg.type}`}
             >
-              <span className="chat-sender">{msg.nickname}：</span>
+              <span className="chat-sender" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                {msg.equippedTitle && (
+                  <TitleBadge title={msg.equippedTitle} size="sm" />
+                )}
+                {msg.nickname}：
+              </span>
               <span className="chat-text">{msg.message}</span>
             </div>
           ))

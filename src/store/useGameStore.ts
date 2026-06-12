@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { GameState, Player, AnswerResult, ChatMessage, Room, RoomInfo, ItemResult, ItemType } from '../types/game';
+import type { GameState, AnswerResult, ChatMessage, Room, RoomInfo, ItemResult } from '../types/game';
 import type { DailyChallengeInfo, DailyChallengeResult, DailyChallengeFinalResult, DailyChallengeStarted } from '../types/dailyChallenge';
 
 interface GameStore extends GameState {

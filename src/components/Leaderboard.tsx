@@ -1,5 +1,6 @@
 import { useGameStore } from '../store/useGameStore';
 import { Trophy, Medal, Award } from 'lucide-react';
+import { TitleBadge } from './TitleBadge';
 
 export function Leaderboard() {
   const { players, currentPlayerId } = useGameStore();
@@ -48,8 +49,11 @@ export function Leaderboard() {
                   {getRankIcon(rank)}
                 </div>
                 <div className="player-col">
-                  <span className="player-name">
+                  <span className="player-name" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                     {player.nickname}
+                    {player.equippedTitle && (
+                      <TitleBadge title={player.equippedTitle} size="sm" />
+                    )}
                     {isCurrentPlayer && <span className="me-tag">我</span>}
                   </span>
                 </div>

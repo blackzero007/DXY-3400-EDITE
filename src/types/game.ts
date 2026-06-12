@@ -1,3 +1,5 @@
+import type { AchievementType, PlayerAchievementProgress } from './achievement';
+
 export interface Player {
   id: string;
   nickname: string;
@@ -7,6 +9,22 @@ export interface Player {
   roomId: string | null;
   coins: number;
   consecutiveCorrect: number;
+  achievements: AchievementType[];
+  achievementProgress: Record<string, PlayerAchievementProgress>;
+  equippedTitle: string | null;
+  stats: {
+    totalCorrect: number;
+    maxConsecutive: number;
+    chatMessages: number;
+    itemsUsed: number;
+    roomsCreated: number;
+    firstPlaceCount: number;
+    dailyChallengeCompleted: number;
+    speedAnswers: number;
+    radicalCounts: Record<string, number>;
+    answeredIdioms: string[];
+    perfectRoundCount: number;
+  };
 }
 
 export interface GameState {
@@ -20,6 +38,8 @@ export interface GameState {
   gameStatus: 'waiting' | 'playing' | 'paused';
 }
 
+import type { AchievementUnlockedEvent } from './achievement';
+
 export interface AnswerResult {
   success: boolean;
   message: string;
@@ -27,6 +47,7 @@ export interface AnswerResult {
   playerNickname?: string;
   score?: number;
   newIdiom?: string;
+  achievements?: AchievementUnlockedEvent[];
 }
 
 export interface ChatMessage {
@@ -36,6 +57,7 @@ export interface ChatMessage {
   message: string;
   timestamp: number;
   type: 'system' | 'player';
+  equippedTitle?: string | null;
 }
 
 export interface Room {
@@ -84,4 +106,5 @@ export interface ItemResult {
     autofill?: string;
   };
   coinsRemaining?: number;
+  achievements?: AchievementUnlockedEvent[];
 }

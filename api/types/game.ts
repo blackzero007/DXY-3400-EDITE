@@ -1,3 +1,5 @@
+import type { AchievementType, PlayerAchievementProgress } from './achievement.js';
+
 export interface Player {
   id: string;
   nickname: string;
@@ -7,6 +9,22 @@ export interface Player {
   roomId: string | null;
   coins: number;
   consecutiveCorrect: number;
+  achievements: AchievementType[];
+  achievementProgress: Record<string, PlayerAchievementProgress>;
+  equippedTitle: string | null;
+  stats: {
+    totalCorrect: number;
+    maxConsecutive: number;
+    chatMessages: number;
+    itemsUsed: number;
+    roomsCreated: number;
+    firstPlaceCount: number;
+    dailyChallengeCompleted: number;
+    speedAnswers: number;
+    radicalCounts: Record<string, number>;
+    answeredIdioms: Set<string>;
+    perfectRoundCount: number;
+  };
 }
 
 export type ItemType = 'hint_suggest' | 'hint_eliminate' | 'hint_autofill';
@@ -24,6 +42,8 @@ export const ITEM_CONFIGS: ItemConfig[] = [
   { type: 'hint_autofill', name: '自动填充', cost: 20, description: '自动填充正确答案' },
 ];
 
+import type { AchievementUnlockedEvent } from './achievement.js';
+
 export interface ItemResult {
   success: boolean;
   message: string;
@@ -34,6 +54,7 @@ export interface ItemResult {
     autofill?: string;
   };
   coinsRemaining?: number;
+  achievements?: AchievementUnlockedEvent[];
 }
 
 export interface GameState {
@@ -55,6 +76,7 @@ export interface AnswerResult {
   playerNickname?: string;
   score?: number;
   newIdiom?: string;
+  achievements?: AchievementUnlockedEvent[];
 }
 
 export interface ChatMessage {
@@ -64,6 +86,7 @@ export interface ChatMessage {
   message: string;
   timestamp: number;
   type: 'system' | 'player';
+  equippedTitle?: string | null;
 }
 
 export interface Room {
