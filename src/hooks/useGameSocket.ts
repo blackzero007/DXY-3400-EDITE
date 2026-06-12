@@ -60,6 +60,7 @@ function setupSocketListeners() {
     const state = useGameStore.getState();
     state.setCurrentRoom(data.room);
     state.setCurrentPlayer(data.playerId, data.nickname);
+    useCollectionStore.getState().switchPlayer(data.playerId);
     state.setView('game');
     state.resetGame();
     state.addMessage({
@@ -76,6 +77,7 @@ function setupSocketListeners() {
     const state = useGameStore.getState();
     state.setCurrentRoom(data.room);
     state.setCurrentPlayer(data.playerId, data.nickname);
+    useCollectionStore.getState().switchPlayer(data.playerId);
     state.setView('game');
     state.resetGame();
   });

@@ -12,16 +12,21 @@ export interface CollectedIdiom {
 
 export type SortBy = 'pinyin' | 'frequency' | 'unlockTime';
 
+type PlayerCollection = Map<string, CollectedIdiom>;
+
 interface CollectionState {
-  collected: Map<string, CollectedIdiom>;
+  currentPlayerId: string | null;
+  allCollections: Map<string, PlayerCollection>;
 }
 
 interface CollectionActions {
+  switchPlayer: (playerId: string) => void;
   unlockIdiom: (idiom: string) => void;
   unlockIdioms: (idioms: string[]) => void;
   getCollectedList: (sortBy: SortBy, keyword: string) => CollectedIdiom[];
   getCollectedCount: () => number;
   getRarityStats: () => { common: number; uncommon: number; rare: number };
+  getCurrentPlayerCollection: () => PlayerCollection;
 }
 
 const STORAGE_KEY = 'idiom_collection';
@@ -32,23 +37,42 @@ function computeRarity(encounterCount: number): Rarity {
   return 'rare';
 }
 
-function loadFromStorage(): Map<string, CollectedIdiom> {
+type SerializedCollections = Record<string, [string, CollectedIdiom][]>;
+
+function loadFromStorage(): Map<string, PlayerCollection> {
+  const all = new Map<string, PlayerCollection>();
+
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const arr = JSON.parse(raw) as [string, CollectedIdiom][];
-      return new Map(arr);
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const legacy = new Map(parsed as [string, CollectedIdiom][]);
+        all.set('__legacy__', legacy);
+        localStorage.removeItem(STORAGE_KEY);
+        saveAllCollections(all);
+        return all;
+      }
+      if (parsed && typeof parsed === 'object') {
+        for (const [pid, arr] of Object.entries(parsed as SerializedCollections)) {
+          all.set(pid, new Map(arr));
+        }
+      }
     }
   } catch {
     // ignore
   }
-  return new Map();
+
+  return all;
 }
 
-function saveToStorage(map: Map<string, CollectedIdiom>) {
+function saveAllCollections(all: Map<string, PlayerCollection>) {
   try {
-    const arr = Array.from(map.entries());
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+    const obj: SerializedCollections = {};
+    for (const [pid, col] of all.entries()) {
+      obj[pid] = Array.from(col.entries());
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
   } catch {
     // ignore
   }
@@ -61,10 +85,39 @@ function pinyinSortKey(idiom: string): string {
 }
 
 export const useCollectionStore = create<CollectionState & CollectionActions>((set, get) => ({
-  collected: loadFromStorage(),
+  currentPlayerId: null,
+  allCollections: loadFromStorage(),
+
+  getCurrentPlayerCollection: (): PlayerCollection => {
+    const { currentPlayerId, allCollections } = get();
+    if (currentPlayerId) {
+      const col = allCollections.get(currentPlayerId);
+      return col || new Map();
+    }
+    const legacy = allCollections.get('__legacy__');
+    return legacy || new Map();
+  },
+
+  switchPlayer: (playerId: string) => {
+    const { allCollections } = get();
+    const newAll = new Map(allCollections);
+    if (!newAll.has(playerId)) {
+      const legacy = newAll.get('__legacy__');
+      if (legacy) {
+        newAll.set(playerId, new Map(legacy));
+      } else {
+        newAll.set(playerId, new Map());
+      }
+      saveAllCollections(newAll);
+    }
+    set({ currentPlayerId: playerId, allCollections: newAll });
+  },
 
   unlockIdiom: (idiom: string) => {
-    const { collected } = get();
+    const { currentPlayerId, allCollections } = get();
+    const targetId = currentPlayerId || '__legacy__';
+
+    const collected = allCollections.get(targetId) || new Map<string, CollectedIdiom>();
     const existing = collected.get(idiom);
     const newCount = existing ? existing.encounterCount + 1 : 1;
     const entry: CollectedIdiom = {
@@ -75,12 +128,18 @@ export const useCollectionStore = create<CollectionState & CollectionActions>((s
     };
     const newMap = new Map(collected);
     newMap.set(idiom, entry);
-    saveToStorage(newMap);
-    set({ collected: newMap });
+
+    const newAll = new Map(allCollections);
+    newAll.set(targetId, newMap);
+    saveAllCollections(newAll);
+    set({ allCollections: newAll });
   },
 
   unlockIdioms: (idioms: string[]) => {
-    const { collected } = get();
+    const { currentPlayerId, allCollections } = get();
+    const targetId = currentPlayerId || '__legacy__';
+
+    const collected = allCollections.get(targetId) || new Map<string, CollectedIdiom>();
     const newMap = new Map(collected);
     for (const idiom of idioms) {
       const existing = newMap.get(idiom);
@@ -93,12 +152,15 @@ export const useCollectionStore = create<CollectionState & CollectionActions>((s
       };
       newMap.set(idiom, entry);
     }
-    saveToStorage(newMap);
-    set({ collected: newMap });
+
+    const newAll = new Map(allCollections);
+    newAll.set(targetId, newMap);
+    saveAllCollections(newAll);
+    set({ allCollections: newAll });
   },
 
   getCollectedList: (sortBy: SortBy, keyword: string) => {
-    const { collected } = get();
+    const collected = get().getCurrentPlayerCollection();
     let list = Array.from(collected.values());
 
     if (keyword.trim()) {
@@ -130,11 +192,11 @@ export const useCollectionStore = create<CollectionState & CollectionActions>((s
   },
 
   getCollectedCount: () => {
-    return get().collected.size;
+    return get().getCurrentPlayerCollection().size;
   },
 
   getRarityStats: () => {
-    const { collected } = get();
+    const collected = get().getCurrentPlayerCollection();
     let common = 0;
     let uncommon = 0;
     let rare = 0;
