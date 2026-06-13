@@ -6,7 +6,7 @@ export function Leaderboard() {
   const { players, currentPlayerId } = useGameStore();
 
   const sortedPlayers = [...players]
-    .filter(p => p.isOnline || p.score > 0)
+    .filter(p => (p.isOnline || p.score > 0) && !p.isSpectator)
     .sort((a, b) => b.score - a.score)
     .slice(0, 10);
 

@@ -6,6 +6,7 @@ interface GameStore extends GameState {
   currentPlayerId: string | null;
   currentPlayerNickname: string | null;
   isJoined: boolean;
+  isSpectator: boolean;
   messages: ChatMessage[];
   lastAnswerResult: AnswerResult | null;
   showScoreAnimation: boolean;
@@ -32,7 +33,8 @@ interface GameStore extends GameState {
   dailyChallengeTimeRemaining: number;
 
   setGameState: (state: Partial<GameState>) => void;
-  setCurrentPlayer: (id: string, nickname: string) => void;
+  setCurrentPlayer: (id: string, nickname: string, isSpectator?: boolean) => void;
+  setSpectator: (isSpectator: boolean) => void;
   addMessage: (msg: ChatMessage) => void;
   setLastAnswerResult: (result: AnswerResult | null) => void;
   triggerScoreAnimation: (score: number) => void;
@@ -80,6 +82,7 @@ export const useGameStore = create<GameStore>((set) => ({
   currentPlayerId: null,
   currentPlayerNickname: null,
   isJoined: false,
+  isSpectator: false,
   messages: [],
   lastAnswerResult: null,
   showScoreAnimation: false,
@@ -107,11 +110,14 @@ export const useGameStore = create<GameStore>((set) => ({
 
   setGameState: (state) => set((prev) => ({ ...prev, ...state })),
   
-  setCurrentPlayer: (id, nickname) => set({
+  setCurrentPlayer: (id, nickname, isSpectator = false) => set({
     currentPlayerId: id,
     currentPlayerNickname: nickname,
     isJoined: true,
+    isSpectator,
   }),
+
+  setSpectator: (isSpectator) => set({ isSpectator }),
 
   addMessage: (msg) => set((state) => ({
     messages: [...state.messages.slice(-50), msg],
@@ -188,6 +194,7 @@ export const useGameStore = create<GameStore>((set) => ({
     currentPlayerId: null,
     currentPlayerNickname: null,
     isJoined: false,
+    isSpectator: false,
     messages: [],
     lastAnswerResult: null,
     currentRoom: null,

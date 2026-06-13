@@ -13,7 +13,7 @@ export function AnswerInput({ disabled }: AnswerInputProps) {
   const [error, setError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const { submitAnswer } = useGameSocket();
-  const { lastAnswerResult, isJoined, currentIdiom, hintSuggestions, hintEliminated, autofillValue, lastItemResult, clearHints } = useGameStore();
+  const { lastAnswerResult, isJoined, isSpectator, currentIdiom, hintSuggestions, hintEliminated, autofillValue, lastItemResult, clearHints } = useGameStore();
 
   useEffect(() => {
     if (lastAnswerResult?.success) {
@@ -49,7 +49,7 @@ export function AnswerInput({ disabled }: AnswerInputProps) {
       return;
     }
 
-    if (disabled || !isJoined) return;
+    if (disabled || !isJoined || isSpectator) return;
 
     submitAnswer(value.trim());
     setError('');
@@ -82,14 +82,14 @@ export function AnswerInput({ disabled }: AnswerInputProps) {
           value={value}
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={isJoined ? "请输入成语..." : "请先加入游戏"}
-          disabled={disabled || !isJoined}
+          placeholder={isSpectator ? "旁观者无法答题" : isJoined ? "请输入成语..." : "请先加入游戏"}
+          disabled={disabled || !isJoined || isSpectator}
           className="idiom-input"
           maxLength={10}
         />
         <button
           onClick={handleSubmit}
-          disabled={disabled || !isJoined || !value.trim()}
+          disabled={disabled || !isJoined || isSpectator || !value.trim()}
           className="submit-btn"
         >
           <Send size={20} />
@@ -137,6 +137,11 @@ export function AnswerInput({ disabled }: AnswerInputProps) {
       {!isJoined && (
         <div className="join-hint">
           输入昵称加入游戏，即可参与抢答！
+        </div>
+      )}
+      {isSpectator && (
+        <div className="spectator-join-hint">
+          你正在旁观中，点击上方「转为参赛」按钮即可参与答题
         </div>
       )}
     </div>

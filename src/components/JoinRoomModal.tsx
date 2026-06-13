@@ -1,5 +1,5 @@
 import { useState, KeyboardEvent } from 'react';
-import { X, LogIn, Lock, Crown, Check, Sparkles } from 'lucide-react';
+import { X, LogIn, Lock, Crown, Check, Sparkles, UserPlus, Eye } from 'lucide-react';
 import type { RoomInfo } from '../types/game';
 import { useAchievementStore, type AvailableTitle } from '../store/useAchievementStore';
 import { cn } from '../lib/utils';
@@ -8,7 +8,7 @@ interface JoinRoomModalProps {
   isOpen: boolean;
   room: RoomInfo | null;
   onClose: () => void;
-  onJoin: (data: { roomId: string; nickname: string; password?: string; selectedTitleId?: string | null }) => void;
+  onJoin: (data: { roomId: string; nickname: string; password?: string; selectedTitleId?: string | null; isSpectator?: boolean }) => void;
 }
 
 export function JoinRoomModal({ isOpen, room, onClose, onJoin }: JoinRoomModalProps) {
@@ -16,6 +16,7 @@ export function JoinRoomModal({ isOpen, room, onClose, onJoin }: JoinRoomModalPr
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [selectedTitleId, setSelectedTitleId] = useState<string | null>(null);
+  const [isSpectator, setIsSpectator] = useState(false);
   const { availableTitles } = useAchievementStore();
 
   const storedTitles = typeof window !== 'undefined'
@@ -55,6 +56,7 @@ export function JoinRoomModal({ isOpen, room, onClose, onJoin }: JoinRoomModalPr
       nickname: nickname.trim(),
       password: room.isPrivate ? password.trim() : undefined,
       selectedTitleId,
+      isSpectator,
     });
 
     setNickname('');
@@ -142,6 +144,39 @@ export function JoinRoomModal({ isOpen, room, onClose, onJoin }: JoinRoomModalPr
             </div>
           )}
 
+          <div className="input-group">
+            <label>加入方式</label>
+            <div className="join-mode-selector">
+              <button
+                type="button"
+                className={cn(
+                  'mode-btn',
+                  !isSpectator ? 'mode-btn-active' : ''
+                )}
+                onClick={() => setIsSpectator(false)}
+              >
+                <UserPlus size={16} />
+                <span>参赛</span>
+              </button>
+              <button
+                type="button"
+                className={cn(
+                  'mode-btn',
+                  isSpectator ? 'mode-btn-active' : ''
+                )}
+                onClick={() => setIsSpectator(true)}
+              >
+                <Eye size={16} />
+                <span>旁观</span>
+              </button>
+            </div>
+            {isSpectator && (
+              <div className="spectator-hint-text">
+                旁观者可以实时观看游戏进程，但不能参与答题。随时可转为参赛玩家。
+              </div>
+            )}
+          </div>
+
           {displayTitles.length > 0 && (
             <div className="input-group">
               <label style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -203,8 +238,8 @@ export function JoinRoomModal({ isOpen, room, onClose, onJoin }: JoinRoomModalPr
           {error && <div className="input-error" style={{ marginBottom: '16px', textAlign: 'center' }}>{error}</div>}
 
           <button className="join-btn" onClick={handleSubmit}>
-            <LogIn size={20} />
-            <span>加入房间</span>
+            {isSpectator ? <Eye size={20} /> : <LogIn size={20} />}
+            <span>{isSpectator ? '旁观房间' : '加入房间'}</span>
           </button>
         </div>
       </div>
@@ -264,6 +299,51 @@ export function JoinRoomModal({ isOpen, room, onClose, onJoin }: JoinRoomModalPr
         .title-select-list::-webkit-scrollbar-thumb {
           background: rgba(212, 175, 55, 0.3);
           border-radius: 2px;
+        }
+        .join-mode-selector {
+          display: flex;
+          gap: 12px;
+          margin-top: 8px;
+        }
+        .mode-btn {
+          flex: 1;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          padding: 12px 16px;
+          border: 2px solid rgba(181, 172, 151, 0.3);
+          border-radius: 10px;
+          background: rgba(255, 255, 255, 0.8);
+          color: #7d6f56;
+          font-family: "Noto Serif SC", serif;
+          font-size: 0.95rem;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+        .mode-btn:hover {
+          border-color: rgba(212, 175, 55, 0.5);
+          background: rgba(212, 175, 55, 0.05);
+        }
+        .mode-btn-active {
+          border-color: #d13a33;
+          background: rgba(209, 58, 51, 0.08);
+          color: #d13a33;
+          font-weight: 500;
+        }
+        .mode-btn-active:hover {
+          border-color: #d13a33;
+          background: rgba(209, 58, 51, 0.12);
+        }
+        .spectator-hint-text {
+          margin-top: 8px;
+          padding: 10px 12px;
+          background: rgba(66, 149, 125, 0.06);
+          border: 1px dashed rgba(66, 149, 125, 0.3);
+          border-radius: 8px;
+          color: #42957d;
+          font-size: 0.85rem;
+          line-height: 1.6;
         }
       `}</style>
     </div>

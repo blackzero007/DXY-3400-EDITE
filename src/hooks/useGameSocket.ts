@@ -58,10 +58,10 @@ function setupSocketListeners() {
     alert(data.message || '房间已关闭');
   });
 
-  sock.on('room_created', (data: { room: Room; playerId: string; nickname: string; score: number; achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats; availableTitles: AvailableTitle[] }) => {
+  sock.on('room_created', (data: { room: Room; playerId: string; nickname: string; score: number; achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats; availableTitles: AvailableTitle[]; isSpectator?: boolean }) => {
     const state = useGameStore.getState();
     state.setCurrentRoom(data.room);
-    state.setCurrentPlayer(data.playerId, data.nickname);
+    state.setCurrentPlayer(data.playerId, data.nickname, data.isSpectator ?? false);
     useCollectionStore.getState().switchPlayer(data.playerId);
     useAchievementStore.getState().setAchievementData({
       achievements: data.achievements,
@@ -99,10 +99,10 @@ function setupSocketListeners() {
     });
   });
 
-  sock.on('joined_room', (data: { room: Room; playerId: string; nickname: string; score: number; achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats; availableTitles: AvailableTitle[] }) => {
+  sock.on('joined_room', (data: { room: Room; playerId: string; nickname: string; score: number; achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats; availableTitles: AvailableTitle[]; isSpectator?: boolean }) => {
     const state = useGameStore.getState();
     state.setCurrentRoom(data.room);
-    state.setCurrentPlayer(data.playerId, data.nickname);
+    state.setCurrentPlayer(data.playerId, data.nickname, data.isSpectator ?? false);
     useCollectionStore.getState().switchPlayer(data.playerId);
     useAchievementStore.getState().setAchievementData({
       achievements: data.achievements,
@@ -297,6 +297,17 @@ function setupSocketListeners() {
     state.setGameState({ players: updatedPlayers });
   });
 
+  sock.on('spectator_updated', (data: { playerId: string; isSpectator: boolean }) => {
+    const state = useGameStore.getState();
+    const updatedPlayers = state.players.map((p: Player) =>
+      p.id === data.playerId ? { ...p, isSpectator: data.isSpectator } : p
+    );
+    state.setGameState({ players: updatedPlayers });
+    if (data.playerId === state.currentPlayerId) {
+      state.setSpectator(data.isSpectator);
+    }
+  });
+
   sock.on('available_titles', (titles: AvailableTitle[]) => {
     useAchievementStore.getState().setAvailableTitles(titles);
     if (typeof window !== 'undefined') {
@@ -320,7 +331,7 @@ export function initGameSocket() {
   setupSocketListeners();
 }
 
-export function createRoom(options: { name: string; maxPlayers: number; isPrivate: boolean; password?: string; nickname: string; selectedTitleId?: string | null }) {
+export function createRoom(options: { name: string; maxPlayers: number; isPrivate: boolean; password?: string; nickname: string; selectedTitleId?: string | null; isSpectator?: boolean }) {
   const { selectedTitleId, ...rest } = options;
   if (typeof window !== 'undefined' && selectedTitleId !== undefined) {
     if (selectedTitleId !== null) {
@@ -330,7 +341,7 @@ export function createRoom(options: { name: string; maxPlayers: number; isPrivat
   getSocket().emit('create_room', rest);
 }
 
-export function joinRoom(options: { roomId: string; nickname: string; password?: string; selectedTitleId?: string | null }) {
+export function joinRoom(options: { roomId: string; nickname: string; password?: string; selectedTitleId?: string | null; isSpectator?: boolean }) {
   const { selectedTitleId, ...rest } = options;
   if (typeof window !== 'undefined' && selectedTitleId !== undefined) {
     if (selectedTitleId !== null) {
@@ -348,13 +359,17 @@ export function getRoomList() {
   getSocket().emit('get_room_list');
 }
 
-export function joinGame(nickname: string) {
+export function joinGame(nickname: string, isSpectator = false) {
   const state = useGameStore.getState();
   if (state.rooms.length > 0) {
-    joinRoom({ roomId: state.rooms[0].id, nickname });
+    joinRoom({ roomId: state.rooms[0].id, nickname, isSpectator });
   } else {
-    createRoom({ name: '默认房间', maxPlayers: 10, isPrivate: false, nickname });
+    createRoom({ name: '默认房间', maxPlayers: 10, isPrivate: false, nickname, isSpectator });
   }
+}
+
+export function switchToPlayer() {
+  getSocket().emit('switch_to_player');
 }
 
 export function submitAnswer(idiom: string) {
@@ -406,6 +421,7 @@ export function useGameSocket() {
 
   const {
     isJoined,
+    isSpectator,
     currentPlayerId,
     currentPlayerNickname,
     currentRoom,
@@ -443,6 +459,8 @@ export function useGameSocket() {
     useItem,
     sendMessage: sendChatMessage,
     isJoined,
+    isSpectator,
+    switchToPlayer,
     currentPlayerId,
     currentPlayerNickname,
     currentRoom,

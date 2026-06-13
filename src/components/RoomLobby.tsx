@@ -49,7 +49,7 @@ export function RoomLobby() {
     createRoom(data);
   };
 
-  const handleJoinRoom = (data: { roomId: string; nickname: string; password?: string }) => {
+  const handleJoinRoom = (data: { roomId: string; nickname: string; password?: string; isSpectator?: boolean }) => {
     joinRoom(data);
   };
 

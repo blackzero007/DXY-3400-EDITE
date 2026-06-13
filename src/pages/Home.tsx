@@ -15,13 +15,13 @@ import { useGameSocket } from '../hooks/useGameSocket';
 import { useGameStore } from '../store/useGameStore';
 import { useAchievementStore } from '../store/useAchievementStore';
 import { useCollectionStore } from '../store/useCollectionStore';
-import { LogOut, Home as HomeIcon, Users, Lock, Unlock, Coins, Trophy } from 'lucide-react';
+import { LogOut, Home as HomeIcon, Users, Lock, Unlock, Coins, Trophy, Eye, UserCheck } from 'lucide-react';
 
 export function Home() {
   useGameSocket();
-  const { view, currentRoom, isJoined, currentPlayerNickname, coins } = useGameStore();
+  const { view, currentRoom, isJoined, isSpectator, currentPlayerNickname, coins } = useGameStore();
   const { showAchievementPanel, setShowAchievementPanel, getUnlockedCount, getTotalCount } = useAchievementStore();
-  const { leaveRoom, checkCollectionAchievements } = useGameSocket();
+  const { leaveRoom, switchToPlayer, checkCollectionAchievements } = useGameSocket();
 
   const handleLeaveRoom = () => {
     if (confirm('确定要离开房间吗？')) {
@@ -81,12 +81,28 @@ export function Home() {
           {isJoined ? (
             <>
               <div className="player-info">
-                <span className="player-label">玩家：</span>
+                <span className="player-label">{isSpectator ? '旁观：' : '玩家：'}</span>
                 <span className="player-name-display" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                   {currentPlayerNickname}
+                  {isSpectator && (
+                    <span className="spectator-tag">
+                      <Eye size={12} />
+                      旁观
+                    </span>
+                  )}
                   <TitleBadge size="sm" />
                 </span>
               </div>
+              {isSpectator && (
+                <button
+                  className="switch-to-player-btn"
+                  onClick={switchToPlayer}
+                  title="转为参赛玩家"
+                >
+                  <UserCheck size={16} />
+                  <span>转为参赛</span>
+                </button>
+              )}
               <button
                 className="achievement-btn"
                 onClick={toggleAchievementPanel}
@@ -239,6 +255,40 @@ export function Home() {
           font-weight: 600;
           font-family: "ZCOOL XiaoWei", serif;
           font-size: 0.95rem;
+        }
+        .spectator-tag {
+          display: inline-flex;
+          align-items: center;
+          gap: 3px;
+          padding: 2px 8px;
+          background: rgba(66, 149, 125, 0.12);
+          border: 1px solid rgba(66, 149, 125, 0.3);
+          border-radius: 10px;
+          color: #42957d;
+          font-size: 0.75rem;
+          font-weight: 500;
+        }
+        .switch-to-player-btn {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 16px;
+          background: linear-gradient(135deg, #42957d 0%, #3c7a63 100%);
+          border: none;
+          border-radius: 8px;
+          color: white;
+          font-family: "Noto Serif SC", serif;
+          font-size: 0.85rem;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          box-shadow: 0 3px 10px rgba(66, 149, 125, 0.3);
+        }
+        .switch-to-player-btn:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 5px 15px rgba(66, 149, 125, 0.4);
+        }
+        .switch-to-player-btn:active {
+          transform: translateY(0);
         }
       `}</style>
     </div>

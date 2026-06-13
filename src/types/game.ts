@@ -12,6 +12,7 @@ export interface Player {
   achievements: AchievementType[];
   achievementProgress: Record<string, PlayerAchievementProgress>;
   equippedTitle: string | null;
+  isSpectator: boolean;
   stats: {
     totalCorrect: number;
     maxConsecutive: number;

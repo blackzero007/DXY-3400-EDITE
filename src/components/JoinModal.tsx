@@ -1,6 +1,6 @@
 import { useState, KeyboardEvent } from 'react';
 import { useGameSocket } from '../hooks/useGameSocket';
-import { UserPlus, X } from 'lucide-react';
+import { UserPlus, Eye, X } from 'lucide-react';
 
 interface JoinModalProps {
   isOpen: boolean;
@@ -10,6 +10,7 @@ interface JoinModalProps {
 export function JoinModal({ isOpen, onClose }: JoinModalProps) {
   const [nickname, setNickname] = useState('');
   const [error, setError] = useState('');
+  const [isSpectator, setIsSpectator] = useState(false);
   const { joinGame } = useGameSocket();
 
   const handleJoin = () => {
@@ -22,7 +23,7 @@ export function JoinModal({ isOpen, onClose }: JoinModalProps) {
       return;
     }
     
-    joinGame(nickname.trim());
+    joinGame(nickname.trim(), isSpectator);
     setError('');
     onClose?.();
   };
@@ -66,9 +67,33 @@ export function JoinModal({ isOpen, onClose }: JoinModalProps) {
             {error && <div className="input-error">{error}</div>}
           </div>
           
+          <div className="join-mode-selector">
+            <button
+              className={`mode-btn ${!isSpectator ? 'active' : ''}`}
+              onClick={() => setIsSpectator(false)}
+              type="button"
+            >
+              <UserPlus size={18} />
+              <span>参赛</span>
+            </button>
+            <button
+              className={`mode-btn ${isSpectator ? 'active' : ''}`}
+              onClick={() => setIsSpectator(true)}
+              type="button"
+            >
+              <Eye size={18} />
+              <span>旁观</span>
+            </button>
+          </div>
+          {isSpectator && (
+            <div className="spectator-hint">
+              旁观者可以实时观看游戏进程，但不能参与答题。随时可转为参赛玩家。
+            </div>
+          )}
+          
           <button className="join-btn" onClick={handleJoin}>
-            <UserPlus size={20} />
-            <span>加入游戏</span>
+            {isSpectator ? <Eye size={20} /> : <UserPlus size={20} />}
+            <span>{isSpectator ? '旁观游戏' : '加入游戏'}</span>
           </button>
         </div>
       </div>
