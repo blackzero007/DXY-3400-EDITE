@@ -2,6 +2,7 @@ import { io, Socket } from 'socket.io-client';
 import type { AnswerResult, ChatMessage, Player, Room, RoomInfo, ItemResult, ItemType, IdiomPackInfo, IdiomPackListItem, GameStateWithIdiomPack } from '../types/game';
 import type { DailyChallengeInfo, DailyChallengeResult, DailyChallengeFinalResult, DailyChallengeStarted } from '../types/dailyChallenge';
 import type { AchievementType, AchievementUnlockedEvent, PlayerAchievementProgress } from '../types/achievement';
+import type { ReportReason, ChatWarningEvent, ChatMutedEvent, PlayerMutedEvent, ReportSubmittedEvent, MuteStatusEvent } from '../types/report';
 import { useGameStore } from '../store/useGameStore';
 import { useCollectionStore } from '../store/useCollectionStore';
 import { useAchievementStore, type PlayerStats, type AvailableTitle } from '../store/useAchievementStore';
@@ -286,6 +287,42 @@ function setupSocketListeners() {
     }
   });
 
+  sock.on('chat_warning', (data: ChatWarningEvent) => {
+    useGameStore.getState().setChatWarning(data);
+    setTimeout(() => {
+      useGameStore.getState().setChatWarning(null);
+    }, 3000);
+  });
+
+  sock.on('chat_muted', (data: ChatMutedEvent) => {
+    useGameStore.getState().setMuteStatus({
+      isMuted: true,
+      mutedUntil: data.mutedUntil,
+      reason: data.reason,
+    });
+    alert(data.message);
+  });
+
+  sock.on('player_muted', (data: PlayerMutedEvent) => {
+    useGameStore.getState().setMuteStatus({
+      isMuted: true,
+      mutedUntil: data.mutedUntil,
+      reason: data.reason,
+    });
+  });
+
+  sock.on('mute_status', (data: MuteStatusEvent) => {
+    useGameStore.getState().setMuteStatus(data);
+  });
+
+  sock.on('report_submitted', (data: ReportSubmittedEvent) => {
+    alert(data.message);
+  });
+
+  sock.on('report_error', (data: { message: string }) => {
+    alert(data.message);
+  });
+
   sock.on('daily_challenge_info', (info: DailyChallengeInfo) => {
     useGameStore.getState().setDailyChallengeInfo(info);
   });
@@ -473,6 +510,21 @@ export function sendChatMessage(message: string) {
   getSocket().emit('chat_message', { message });
 }
 
+export function reportChatMessage(data: {
+  messageId: string;
+  messageContent: string;
+  reportedPlayerId: string;
+  reportedPlayerNickname: string;
+  reason: ReportReason;
+  reasonDetail?: string;
+}) {
+  getSocket().emit('report_message', data);
+}
+
+export function getMuteStatus() {
+  getSocket().emit('get_mute_status');
+}
+
 export function getDailyChallengeInfo() {
   getSocket().emit('daily_challenge_info');
 }
@@ -528,6 +580,9 @@ export function useGameSocket() {
     dailyChallengeScore,
     dailyChallengeRound,
     dailyChallengeTimeRemaining,
+    isMuted,
+    muteInfo,
+    chatWarning,
   } = useGameStore();
 
   const {
@@ -586,5 +641,10 @@ export function useGameSocket() {
     unlockedNotifications,
     showAchievementPanel,
     stats,
+    reportMessage: reportChatMessage,
+    getMuteStatus,
+    isMuted,
+    muteInfo,
+    chatWarning,
   };
 }

@@ -14,6 +14,7 @@ import { fileURLToPath } from 'url'
 import authRoutes from './routes/auth.js'
 import replayRoutes from './routes/replay.js'
 import idiomPackRoutes from './routes/idiomPacks.js'
+import moderationRoutes from './routes/moderation.js'
 
 // for esm mode
 const __filename = fileURLToPath(import.meta.url)
@@ -34,6 +35,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }))
 app.use('/api/auth', authRoutes)
 app.use('/api/replays', replayRoutes)
 app.use('/api/idiom-packs', idiomPackRoutes)
+app.use('/api/moderation', moderationRoutes)
 
 /**
  * health

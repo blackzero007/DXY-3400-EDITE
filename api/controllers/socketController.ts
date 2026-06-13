@@ -4,6 +4,8 @@ import { roomService } from '../services/roomService.js';
 import { dailyChallengeService } from '../services/dailyChallengeService.js';
 import { replayService } from '../services/replayService.js';
 import { idiomPackService } from '../services/idiomPackService.js';
+import { sensitiveWordFilter } from '../services/sensitiveWordService.js';
+import { reportService } from '../services/reportService.js';
 import {
   checkAchievementsOnCreateRoom,
   checkAchievementsOnChat,
@@ -16,6 +18,7 @@ import {
 import type { ItemType } from '../types/game.js';
 import type { DailyChallengeResult } from '../types/dailyChallenge.js';
 import type { AchievementType } from '../types/achievement.js';
+import type { ReportReason } from '../types/report.js';
 
 export function setupSocketIO(server: HttpServer): SocketIOServer {
   const io = new SocketIOServer(server, {
@@ -376,6 +379,26 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       const player = gameService.getPlayer(socket.id);
       if (!player) return;
 
+      if (reportService.isPlayerMuted(socket.id)) {
+        const muteInfo = reportService.getPlayerMuteInfo(socket.id);
+        const remainingSeconds = Math.ceil((muteInfo!.mutedUntil - Date.now()) / 1000);
+        socket.emit('chat_muted', {
+          message: `您已被禁言，剩余 ${remainingSeconds} 秒`,
+          mutedUntil: muteInfo!.mutedUntil,
+          reason: muteInfo!.reason,
+        });
+        return;
+      }
+
+      const filterResult = sensitiveWordFilter.filter(data.message);
+      if (!filterResult.passed) {
+        socket.emit('chat_warning', {
+          message: '您的消息包含敏感词汇，已被拦截，请文明发言。',
+          matchedWords: filterResult.matchedWords,
+        });
+        return;
+      }
+
       roomService.touchRoom(roomId);
 
       const chatAchievements = checkAchievementsOnChat(player);
@@ -395,6 +418,94 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
 
       if (gameService.replayRecorder) {
         gameService.replayRecorder.recordChatMessage(chatMessage);
+      }
+    });
+
+    socket.on('report_message', (data: {
+      messageId: string;
+      messageContent: string;
+      reportedPlayerId: string;
+      reportedPlayerNickname: string;
+      reason: ReportReason;
+      reasonDetail?: string;
+    }) => {
+      const roomId = getPlayerRoomId(socket);
+      if (!roomId) {
+        socket.emit('report_error', { message: '请先加入房间' });
+        return;
+      }
+
+      const gameService = roomService.getGameService(roomId);
+      if (!gameService) {
+        socket.emit('report_error', { message: '房间不存在' });
+        return;
+      }
+
+      const reporter = gameService.getPlayer(socket.id);
+      if (!reporter) {
+        socket.emit('report_error', { message: '玩家不存在' });
+        return;
+      }
+
+      if (data.reportedPlayerId === socket.id) {
+        socket.emit('report_error', { message: '不能举报自己' });
+        return;
+      }
+
+      const room = roomService.getRoom(roomId);
+
+      const report = reportService.createReport({
+        reporterId: socket.id,
+        reporterNickname: reporter.nickname,
+        reportedPlayerId: data.reportedPlayerId,
+        reportedPlayerNickname: data.reportedPlayerNickname,
+        messageId: data.messageId,
+        messageContent: data.messageContent,
+        reason: data.reason,
+        reasonDetail: data.reasonDetail,
+        roomId,
+        roomName: room?.name || '未知房间',
+      });
+
+      socket.emit('report_submitted', {
+        success: true,
+        reportId: report.id,
+        message: '举报已提交，我们会尽快处理',
+      });
+
+      const mutedAfter = reportService.isPlayerMuted(data.reportedPlayerId);
+      if (mutedAfter) {
+        const muteInfo = reportService.getPlayerMuteInfo(data.reportedPlayerId);
+        const systemMessage = {
+          id: Date.now().toString(),
+          type: 'system' as const,
+          playerId: 'system',
+          nickname: '系统',
+          message: `玩家「${data.reportedPlayerNickname}」因被多次举报已被自动禁言5分钟`,
+          timestamp: Date.now(),
+        };
+        io.to(roomId).emit('chat_message', systemMessage);
+
+        io.to(data.reportedPlayerId).emit('player_muted', {
+          mutedUntil: muteInfo!.mutedUntil,
+          reason: muteInfo!.reason,
+        });
+      }
+    });
+
+    socket.on('get_mute_status', () => {
+      const muteInfo = reportService.getPlayerMuteInfo(socket.id);
+      if (muteInfo) {
+        socket.emit('mute_status', {
+          isMuted: true,
+          mutedUntil: muteInfo.mutedUntil,
+          reason: muteInfo.reason,
+          remainingSeconds: Math.ceil((muteInfo.mutedUntil - Date.now()) / 1000),
+        });
+      } else {
+        socket.emit('mute_status', {
+          isMuted: false,
+        });
       }
     });
 

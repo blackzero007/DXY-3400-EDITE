@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { GameState, AnswerResult, ChatMessage, Room, RoomInfo, ItemResult, IdiomPackInfo, IdiomPackListItem } from '../types/game';
 import type { DailyChallengeInfo, DailyChallengeResult, DailyChallengeFinalResult, DailyChallengeStarted } from '../types/dailyChallenge';
+import type { MuteStatusEvent, ChatWarningEvent } from '../types/report';
 
 interface GameStore extends GameState {
   currentPlayerId: string | null;
@@ -24,6 +25,10 @@ interface GameStore extends GameState {
   hintSuggestions: string[];
   hintEliminated: string | null;
   autofillValue: string | null;
+
+  isMuted: boolean;
+  muteInfo: MuteStatusEvent | null;
+  chatWarning: ChatWarningEvent | null;
 
   dailyChallengeInfo: DailyChallengeInfo | null;
   dailyChallengeStarted: DailyChallengeStarted | null;
@@ -56,6 +61,10 @@ interface GameStore extends GameState {
   setHintEliminated: (eliminated: string | null) => void;
   setAutofillValue: (value: string | null) => void;
   clearHints: () => void;
+
+  setMuteStatus: (status: MuteStatusEvent) => void;
+  setChatWarning: (warning: ChatWarningEvent | null) => void;
+  clearMuteStatus: () => void;
 
   setDailyChallengeInfo: (info: DailyChallengeInfo) => void;
   setDailyChallengeStarted: (data: DailyChallengeStarted) => void;
@@ -106,6 +115,10 @@ export const useGameStore = create<GameStore>((set) => ({
   hintSuggestions: [],
   hintEliminated: null,
   autofillValue: null,
+
+  isMuted: false,
+  muteInfo: null,
+  chatWarning: null,
 
   dailyChallengeInfo: null,
   dailyChallengeStarted: null,
@@ -166,6 +179,10 @@ export const useGameStore = create<GameStore>((set) => ({
   setAutofillValue: (value) => set({ autofillValue: value }),
   clearHints: () => set({ hintSuggestions: [], hintEliminated: null, autofillValue: null, lastItemResult: null }),
 
+  setMuteStatus: (status) => set({ isMuted: status.isMuted, muteInfo: status }),
+  setChatWarning: (warning) => set({ chatWarning: warning }),
+  clearMuteStatus: () => set({ isMuted: false, muteInfo: null }),
+
   setDailyChallengeInfo: (info) => set({ dailyChallengeInfo: info }),
   setDailyChallengeStarted: (data) => set({
     dailyChallengeStarted: data,
@@ -207,6 +224,9 @@ export const useGameStore = create<GameStore>((set) => ({
     hintEliminated: null,
     autofillValue: null,
     idiomPack: null,
+    isMuted: false,
+    muteInfo: null,
+    chatWarning: null,
   }),
 
   reset: () => set({
@@ -225,5 +245,8 @@ export const useGameStore = create<GameStore>((set) => ({
     hintEliminated: null,
     autofillValue: null,
     idiomPack: null,
+    isMuted: false,
+    muteInfo: null,
+    chatWarning: null,
   }),
 }));
