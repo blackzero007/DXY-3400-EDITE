@@ -1,5 +1,5 @@
 import { io, Socket } from 'socket.io-client';
-import type { GameState, AnswerResult, ChatMessage, Player, Room, RoomInfo, ItemResult, ItemType } from '../types/game';
+import type { GameState, AnswerResult, ChatMessage, Player, Room, RoomInfo, ItemResult, ItemType, IdiomPackInfo, IdiomPackListItem, GameStateWithIdiomPack } from '../types/game';
 import type { DailyChallengeInfo, DailyChallengeResult, DailyChallengeFinalResult, DailyChallengeStarted } from '../types/dailyChallenge';
 import type { AchievementType, AchievementUnlockedEvent, PlayerAchievementProgress } from '../types/achievement';
 import { useGameStore } from '../store/useGameStore';
@@ -30,6 +30,7 @@ function setupSocketListeners() {
   sock.on('connect', () => {
     console.log('Connected to game server');
     sock.emit('get_room_list');
+    sock.emit('get_idiom_packs');
   });
 
   sock.on('disconnect', () => {
@@ -38,6 +39,10 @@ function setupSocketListeners() {
 
   sock.on('room_list', (rooms: RoomInfo[]) => {
     useGameStore.getState().setRooms(rooms);
+  });
+
+  sock.on('idiom_packs', (packs: IdiomPackListItem[]) => {
+    useGameStore.getState().setEnabledIdiomPacks(packs);
   });
 
   sock.on('room_destroyed', (data: { roomId: string }) => {
@@ -58,10 +63,13 @@ function setupSocketListeners() {
     alert(data.message || '房间已关闭');
   });
 
-  sock.on('room_created', (data: { room: Room; playerId: string; nickname: string; score: number; achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats; availableTitles: AvailableTitle[]; isSpectator?: boolean }) => {
+  sock.on('room_created', (data: { room: Room; playerId: string; nickname: string; score: number; achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats; availableTitles: AvailableTitle[]; isSpectator?: boolean; idiomPack?: IdiomPackInfo }) => {
     const state = useGameStore.getState();
     state.setCurrentRoom(data.room);
     state.setCurrentPlayer(data.playerId, data.nickname, data.isSpectator ?? false);
+    if (data.idiomPack) {
+      state.setIdiomPack(data.idiomPack);
+    }
     useCollectionStore.getState().switchPlayer(data.playerId);
     useAchievementStore.getState().setAchievementData({
       achievements: data.achievements,
@@ -99,10 +107,13 @@ function setupSocketListeners() {
     });
   });
 
-  sock.on('joined_room', (data: { room: Room; playerId: string; nickname: string; score: number; achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats; availableTitles: AvailableTitle[]; isSpectator?: boolean }) => {
+  sock.on('joined_room', (data: { room: Room; playerId: string; nickname: string; score: number; achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats; availableTitles: AvailableTitle[]; isSpectator?: boolean; idiomPack?: IdiomPackInfo }) => {
     const state = useGameStore.getState();
     state.setCurrentRoom(data.room);
     state.setCurrentPlayer(data.playerId, data.nickname, data.isSpectator ?? false);
+    if (data.idiomPack) {
+      state.setIdiomPack(data.idiomPack);
+    }
     useCollectionStore.getState().switchPlayer(data.playerId);
     useAchievementStore.getState().setAchievementData({
       achievements: data.achievements,
@@ -148,8 +159,12 @@ function setupSocketListeners() {
     sock.emit('get_room_list');
   });
 
-  sock.on('game_state', (state: GameState) => {
-    useGameStore.getState().setGameState(state);
+  sock.on('game_state', (state: GameStateWithIdiomPack) => {
+    const { idiomPack, ...rest } = state;
+    useGameStore.getState().setGameState(rest);
+    if (idiomPack) {
+      useGameStore.getState().setIdiomPack(idiomPack);
+    }
     const toUnlock: string[] = [];
     if (state.currentIdiom) toUnlock.push(state.currentIdiom);
     for (const idiom of state.chain) {
@@ -172,9 +187,13 @@ function setupSocketListeners() {
     useGameStore.getState().setLastAnswerResult(result);
   });
 
-  sock.on('answer_success', (data: AnswerResult & { gameState: GameState }) => {
+  sock.on('answer_success', (data: AnswerResult & { gameState: GameStateWithIdiomPack }) => {
     const state = useGameStore.getState();
-    state.setGameState(data.gameState);
+    const { idiomPack, ...gameStateRest } = data.gameState;
+    state.setGameState(gameStateRest);
+    if (idiomPack) {
+      state.setIdiomPack(idiomPack);
+    }
     state.setLastAnswerResult(data);
     
     if (data.playerId === state.currentPlayerId) {
@@ -348,7 +367,7 @@ export function initGameSocket() {
   setupSocketListeners();
 }
 
-export function createRoom(options: { name: string; maxPlayers: number; isPrivate: boolean; password?: string; nickname: string; selectedTitleId?: string | null; isSpectator?: boolean }) {
+export function createRoom(options: { name: string; maxPlayers: number; isPrivate: boolean; password?: string; nickname: string; selectedTitleId?: string | null; isSpectator?: boolean; idiomPackId?: string }) {
   const { selectedTitleId, ...rest } = options;
   if (typeof window !== 'undefined' && selectedTitleId !== undefined) {
     if (selectedTitleId !== null) {
@@ -356,6 +375,10 @@ export function createRoom(options: { name: string; maxPlayers: number; isPrivat
     }
   }
   getSocket().emit('create_room', rest);
+}
+
+export function getIdiomPacks() {
+  getSocket().emit('get_idiom_packs');
 }
 
 export function joinRoom(options: { roomId: string; nickname: string; password?: string; selectedTitleId?: string | null; isSpectator?: boolean }) {
@@ -445,6 +468,8 @@ export function useGameSocket() {
     rooms,
     view,
     coins,
+    idiomPack,
+    enabledIdiomPacks,
     dailyChallengeInfo,
     dailyChallengeStarted,
     dailyChallengeResult,
@@ -471,6 +496,7 @@ export function useGameSocket() {
     joinRoom,
     leaveRoom,
     getRoomList,
+    getIdiomPacks,
     joinGame,
     submitAnswer,
     useItem,
@@ -484,6 +510,8 @@ export function useGameSocket() {
     rooms,
     view,
     coins,
+    idiomPack,
+    enabledIdiomPacks,
     isConnected: socket?.connected ?? false,
     getDailyChallengeInfo,
     startDailyChallenge,

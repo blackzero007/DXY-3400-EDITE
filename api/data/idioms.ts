@@ -239,17 +239,32 @@ export const idioms: string[] = [
   "善始善终", "终南捷径", "径情直遂", "遂心如意", "意气风发"
 ];
 
-const idiomSet = new Set(idioms);
-
-export function getIdiomSet(): Set<string> {
-  return idiomSet;
+export interface IdiomContext {
+  idiomList: string[];
+  idiomSet: Set<string>;
 }
 
-export function isValidIdiom(word: string): boolean {
+const defaultIdiomSet = new Set(idioms);
+
+export function createIdiomContext(customIdioms?: string[]): IdiomContext {
+  if (customIdioms && customIdioms.length > 0) {
+    const list = [...customIdioms];
+    const set = new Set(list);
+    return { idiomList: list, idiomSet: set };
+  }
+  return { idiomList: idioms, idiomSet: defaultIdiomSet };
+}
+
+export function getIdiomSet(ctx?: IdiomContext): Set<string> {
+  return ctx ? ctx.idiomSet : defaultIdiomSet;
+}
+
+export function isValidIdiom(word: string, ctx?: IdiomContext): boolean {
   if (!word || typeof word !== 'string') return false;
   const trimmed = word.trim();
   if (trimmed.length < 4) return false;
-  return idiomSet.has(trimmed);
+  const set = ctx ? ctx.idiomSet : defaultIdiomSet;
+  return set.has(trimmed);
 }
 
 export function getFirstChar(idiom: string): string {
@@ -264,11 +279,13 @@ export function canChain(prev: string, next: string): boolean {
   return getLastChar(prev) === getFirstChar(next);
 }
 
-export function getRandomIdiom(): string {
-  return idioms[Math.floor(Math.random() * idioms.length)];
+export function getRandomIdiom(ctx?: IdiomContext): string {
+  const list = ctx ? ctx.idiomList : idioms;
+  return list[Math.floor(Math.random() * list.length)];
 }
 
-export function getValidNextIdioms(currentIdiom: string): string[] {
+export function getValidNextIdioms(currentIdiom: string, ctx?: IdiomContext): string[] {
+  const list = ctx ? ctx.idiomList : idioms;
   const lastChar = getLastChar(currentIdiom);
-  return idioms.filter(i => i.startsWith(lastChar) && i !== currentIdiom);
+  return list.filter(i => i.startsWith(lastChar) && i !== currentIdiom);
 }

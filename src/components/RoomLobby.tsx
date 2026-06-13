@@ -21,11 +21,12 @@ import {
   ChevronRight,
   BookOpen,
   Video,
+  Settings,
 } from 'lucide-react';
 
 export function RoomLobby() {
   const navigate = useNavigate();
-  const { rooms, createRoom, joinRoom, getRoomList, isConnected, getDailyChallengeInfo, dailyChallengeInfo } = useGameSocket();
+  const { rooms, enabledIdiomPacks, createRoom, joinRoom, getRoomList, isConnected, getDailyChallengeInfo, dailyChallengeInfo } = useGameSocket();
   const { setView } = useGameStore();
   const collectionCount = useCollectionStore(s => s.getCollectedCount());
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -145,6 +146,21 @@ export function RoomLobby() {
         </div>
       </div>
 
+      <div className="admin-entry" onClick={() => setView('admin')}>
+        <div className="admin-entry-left">
+          <div className="admin-entry-icon">
+            <Settings size={28} />
+          </div>
+          <div className="admin-entry-info">
+            <h3 className="admin-entry-title">成语包管理</h3>
+            <p className="admin-entry-desc">导入自定义成语包，管理游戏词库</p>
+          </div>
+        </div>
+        <div className="admin-entry-right">
+          <ChevronRight size={20} className="admin-entry-arrow" />
+        </div>
+      </div>
+
       <div className="lobby-toolbar">
         <div className="lobby-left">
           <h2 className="section-title">
@@ -223,6 +239,12 @@ export function RoomLobby() {
                     </>
                   )}
                 </div>
+                <div className="info-item idiom-pack-line">
+                  <BookOpen size={16} className="idiom-pack-mini-icon" />
+                  <span className="idiom-pack-text">
+                    {room.idiomPackName || '默认成语包'}
+                  </span>
+                </div>
                 <div className="info-item">
                   <Clock size={16} />
                   <span>{formatTime(room.createdAt)}</span>
@@ -259,6 +281,7 @@ export function RoomLobby() {
         isOpen={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         onCreate={handleCreateRoom}
+        idiomPacks={enabledIdiomPacks}
       />
 
       <JoinRoomModal
@@ -573,6 +596,95 @@ export function RoomLobby() {
         .replay-entry:hover .replay-entry-arrow {
           transform: translateX(4px);
           color: #8a2be2;
+        }
+        .admin-entry {
+          background: linear-gradient(135deg, rgba(209, 58, 51, 0.05) 0%, rgba(66, 149, 125, 0.08) 100%);
+          border-radius: 16px;
+          padding: 20px 24px;
+          margin-bottom: 30px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border: 2px solid rgba(209, 58, 51, 0.2);
+          cursor: pointer;
+          transition: all 0.3s ease;
+          position: relative;
+          overflow: hidden;
+        }
+        .admin-entry::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 3px;
+          background: linear-gradient(90deg, #d13a33, #42957d, #d13a33);
+        }
+        .admin-entry:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 8px 25px rgba(209, 58, 51, 0.12);
+          border-color: rgba(209, 58, 51, 0.4);
+        }
+        .admin-entry-left {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+        .admin-entry-icon {
+          width: 56px;
+          height: 56px;
+          background: linear-gradient(135deg, #d13a33, #42957d);
+          border-radius: 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: white;
+          box-shadow: 0 4px 12px rgba(209, 58, 51, 0.25);
+        }
+        .admin-entry-info {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+        .admin-entry-title {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-family: "ZCOOL XiaoWei", serif;
+          font-size: 1.25rem;
+          color: #922824;
+          margin: 0;
+          font-weight: 500;
+        }
+        .admin-entry-desc {
+          color: #7d6f56;
+          font-size: 0.9rem;
+          margin: 0;
+        }
+        .admin-entry-right {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .admin-entry-arrow {
+          color: #b5ac97;
+          transition: transform 0.2s ease;
+        }
+        .admin-entry:hover .admin-entry-arrow {
+          transform: translateX(4px);
+          color: #d13a33;
+        }
+        .idiom-pack-line {
+          padding: 2px 0;
+        }
+        .idiom-pack-mini-icon {
+          color: #d13a33 !important;
+          opacity: 0.7;
+        }
+        .idiom-pack-text {
+          font-size: 0.85rem !important;
+          color: #8a6a52 !important;
+          font-weight: 500;
         }
         .lobby-toolbar {
           display: flex;

@@ -3,6 +3,7 @@ import { Server as HttpServer } from 'http';
 import { roomService } from '../services/roomService.js';
 import { dailyChallengeService } from '../services/dailyChallengeService.js';
 import { replayService } from '../services/replayService.js';
+import { idiomPackService } from '../services/idiomPackService.js';
 import {
   checkAchievementsOnCreateRoom,
   checkAchievementsOnChat,
@@ -31,7 +32,10 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
   function emitRoomState(roomId: string) {
     const gameService = roomService.getGameService(roomId);
     if (gameService) {
-      io.to(roomId).emit('game_state', gameService.getState());
+      io.to(roomId).emit('game_state', {
+        ...gameService.getState(),
+        idiomPack: gameService.getIdiomPackInfo(),
+      });
     }
   }
 
@@ -61,8 +65,12 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       socket.emit('room_list', roomService.listAllRooms());
     });
 
-    socket.on('create_room', (data: { name: string; maxPlayers: number; isPrivate: boolean; password?: string; nickname: string }) => {
-      const { name, maxPlayers, isPrivate, password, nickname } = data;
+    socket.on('get_idiom_packs', () => {
+      socket.emit('idiom_packs', idiomPackService.listEnabledPacks());
+    });
+
+    socket.on('create_room', (data: { name: string; maxPlayers: number; isPrivate: boolean; password?: string; nickname: string; idiomPackId?: string }) => {
+      const { name, maxPlayers, isPrivate, password, nickname, idiomPackId } = data;
 
       if (!nickname || nickname.trim().length === 0) {
         socket.emit('create_room_error', { message: '请输入昵称' });
@@ -85,6 +93,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
         isPrivate,
         password,
         createdBy: socket.id,
+        idiomPackId,
       });
 
       const joinResult = roomService.joinRoom(room.id, socket.id, nickname.trim(), password);
@@ -108,10 +117,12 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
           isPrivate: room.isPrivate,
           createdAt: room.createdAt,
           createdBy: room.createdBy,
+          idiomPackId: room.idiomPackId,
         },
         playerId: socket.id,
         nickname: player.nickname,
         score: player.score,
+        idiomPack: gameService.getIdiomPackInfo(),
         achievements: serializePlayerAchievements(player),
         availableTitles: getAvailableTitles(player),
       });
@@ -124,14 +135,14 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
         score: player.score,
       };
       io.to(room.id).emit('player_joined', playerInfo);
-      io.to(room.id).emit('game_state', gameService.getState());
+      emitRoomState(room.id);
 
       const systemMessage = {
         id: Date.now().toString(),
         type: 'system' as const,
         playerId: 'system',
         nickname: '系统',
-        message: `${player.nickname} 创建并加入了房间「${room.name}」！`,
+        message: `${player.nickname} 创建并加入了房间「${room.name}」！使用「${gameService.getIdiomPackInfo().name}」`,
         timestamp: Date.now(),
       };
       io.to(room.id).emit('chat_message', systemMessage);
@@ -171,10 +182,12 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
           isPrivate: room.isPrivate,
           createdAt: room.createdAt,
           createdBy: room.createdBy,
+          idiomPackId: room.idiomPackId,
         },
         playerId: socket.id,
         nickname: player.nickname,
         score: player.score,
+        idiomPack: gameService.getIdiomPackInfo(),
         achievements: serializePlayerAchievements(player),
         availableTitles: getAvailableTitles(player),
       });
@@ -185,7 +198,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
         score: player.score,
       };
       io.to(roomId).emit('player_joined', playerInfo);
-      io.to(roomId).emit('game_state', gameService.getState());
+      emitRoomState(roomId);
 
       const systemMessage = {
         id: Date.now().toString(),
@@ -248,7 +261,10 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       if (roomId) {
         const gameService = roomService.getGameService(roomId);
         if (gameService) {
-          socket.emit('game_state', gameService.getState());
+          socket.emit('game_state', {
+            ...gameService.getState(),
+            idiomPack: gameService.getIdiomPackInfo(),
+          });
         }
       }
     });
@@ -279,7 +295,10 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       if (result.success) {
         io.to(roomId).emit('answer_success', {
           ...result,
-          gameState: gameService.getState(),
+          gameState: {
+            ...gameService.getState(),
+            idiomPack: gameService.getIdiomPackInfo(),
+          },
         });
 
         const systemMessage = {

@@ -68,6 +68,7 @@ export interface Room {
   isPrivate: boolean;
   createdAt: number;
   createdBy: string;
+  idiomPackId?: string;
 }
 
 export interface RoomInfo {
@@ -79,6 +80,29 @@ export interface RoomInfo {
   createdAt: number;
   createdBy: string;
   gameStatus: 'waiting' | 'playing' | 'paused';
+  idiomPackId?: string;
+  idiomPackName?: string;
+}
+
+export interface IdiomPackInfo {
+  id: string;
+  name: string;
+}
+
+export interface IdiomPackListItem {
+  id: string;
+  name: string;
+  description: string;
+  author: string;
+  enabled: boolean;
+  isDefault: boolean;
+  createdAt: number;
+  updatedAt: number;
+  idiomCount: number;
+}
+
+export interface GameStateWithIdiomPack extends GameState {
+  idiomPack?: IdiomPackInfo;
 }
 
 export type ItemType = 'hint_suggest' | 'hint_eliminate' | 'hint_autofill';

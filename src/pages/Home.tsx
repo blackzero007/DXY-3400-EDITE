@@ -11,15 +11,16 @@ import { CollectionPage } from '../components/CollectionPage';
 import { AchievementPanel } from '../components/AchievementPanel';
 import { AchievementNotification } from '../components/AchievementNotification';
 import { TitleBadge } from '../components/TitleBadge';
+import { AdminPage } from '../components/AdminPage';
 import { useGameSocket } from '../hooks/useGameSocket';
 import { useGameStore } from '../store/useGameStore';
 import { useAchievementStore } from '../store/useAchievementStore';
 import { useCollectionStore } from '../store/useCollectionStore';
-import { LogOut, Home as HomeIcon, Users, Lock, Unlock, Coins, Trophy, Eye, UserCheck } from 'lucide-react';
+import { LogOut, Home as HomeIcon, Users, Lock, Unlock, Coins, Trophy, Eye, UserCheck, BookOpen } from 'lucide-react';
 
 export function Home() {
   useGameSocket();
-  const { view, currentRoom, isJoined, isSpectator, currentPlayerNickname, coins } = useGameStore();
+  const { view, currentRoom, isJoined, isSpectator, currentPlayerNickname, coins, idiomPack } = useGameStore();
   const { showAchievementPanel, setShowAchievementPanel, getUnlockedCount, getTotalCount } = useAchievementStore();
   const { leaveRoom, switchToPlayer, checkCollectionAchievements } = useGameSocket();
 
@@ -52,6 +53,10 @@ export function Home() {
     return <CollectionPage />;
   }
 
+  if (view === 'admin') {
+    return <AdminPage />;
+  }
+
   return (
     <div className="game-container">
       <ScoreAnimation />
@@ -73,6 +78,13 @@ export function Home() {
                 ) : (
                   <Unlock size={12} style={{ color: '#42957d' }} />
                 )}
+              </p>
+            )}
+            {currentRoom && idiomPack && (
+              <p className="idiom-pack-info" style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '4px' }}>
+                <BookOpen size={12} className="idiom-pack-icon" />
+                <span>词库：</span>
+                <span className="idiom-pack-name">{idiomPack.name}</span>
               </p>
             )}
           </div>
@@ -289,6 +301,24 @@ export function Home() {
         }
         .switch-to-player-btn:active {
           transform: translateY(0);
+        }
+        .idiom-pack-info {
+          font-family: "Noto Serif SC", serif;
+          font-size: 0.8rem;
+          color: #7d6f56;
+        }
+        .idiom-pack-icon {
+          color: #d13a33;
+          opacity: 0.8;
+        }
+        .idiom-pack-name {
+          padding: 1px 8px;
+          background: linear-gradient(135deg, rgba(209, 58, 51, 0.08), rgba(212, 175, 55, 0.08));
+          border: 1px solid rgba(209, 58, 51, 0.2);
+          border-radius: 10px;
+          color: #d13a33;
+          font-weight: 500;
+          font-family: "ZCOOL XiaoWei", serif;
         }
       `}</style>
     </div>

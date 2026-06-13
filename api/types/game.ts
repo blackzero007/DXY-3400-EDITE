@@ -98,6 +98,7 @@ export interface Room {
   createdAt: number;
   createdBy: string;
   lastActivityAt: number;
+  idiomPackId: string;
 }
 
 export interface RoomInfo {
@@ -109,4 +110,6 @@ export interface RoomInfo {
   createdAt: number;
   createdBy: string;
   gameStatus: 'waiting' | 'playing' | 'paused';
+  idiomPackId: string;
+  idiomPackName?: string;
 }

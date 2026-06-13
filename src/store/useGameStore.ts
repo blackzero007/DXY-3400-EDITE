@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { GameState, AnswerResult, ChatMessage, Room, RoomInfo, ItemResult } from '../types/game';
+import type { GameState, AnswerResult, ChatMessage, Room, RoomInfo, ItemResult, IdiomPackInfo, IdiomPackListItem } from '../types/game';
 import type { DailyChallengeInfo, DailyChallengeResult, DailyChallengeFinalResult, DailyChallengeStarted } from '../types/dailyChallenge';
 
 interface GameStore extends GameState {
@@ -14,7 +14,10 @@ interface GameStore extends GameState {
 
   currentRoom: Room | null;
   rooms: RoomInfo[];
-  view: 'lobby' | 'game' | 'daily_challenge' | 'collection';
+  view: 'lobby' | 'game' | 'daily_challenge' | 'collection' | 'admin';
+
+  idiomPack: IdiomPackInfo | null;
+  enabledIdiomPacks: IdiomPackListItem[];
 
   coins: number;
   lastItemResult: ItemResult | null;
@@ -32,7 +35,7 @@ interface GameStore extends GameState {
   dailyChallengeRound: number;
   dailyChallengeTimeRemaining: number;
 
-  setGameState: (state: Partial<GameState>) => void;
+  setGameState: (state: Partial<GameState> & { idiomPack?: IdiomPackInfo }) => void;
   setCurrentPlayer: (id: string, nickname: string, isSpectator?: boolean) => void;
   setSpectator: (isSpectator: boolean) => void;
   addMessage: (msg: ChatMessage) => void;
@@ -42,7 +45,10 @@ interface GameStore extends GameState {
   setCurrentRoom: (room: Room | null) => void;
   setRooms: (rooms: RoomInfo[]) => void;
   removeRoom: (roomId: string) => void;
-  setView: (view: 'lobby' | 'game' | 'daily_challenge' | 'collection') => void;
+  setView: (view: 'lobby' | 'game' | 'daily_challenge' | 'collection' | 'admin') => void;
+
+  setIdiomPack: (pack: IdiomPackInfo | null) => void;
+  setEnabledIdiomPacks: (packs: IdiomPackListItem[]) => void;
 
   setCoins: (coins: number) => void;
   setLastItemResult: (result: ItemResult | null) => void;
@@ -92,6 +98,9 @@ export const useGameStore = create<GameStore>((set) => ({
   rooms: [],
   view: 'lobby',
 
+  idiomPack: null,
+  enabledIdiomPacks: [],
+
   coins: 0,
   lastItemResult: null,
   hintSuggestions: [],
@@ -108,7 +117,14 @@ export const useGameStore = create<GameStore>((set) => ({
   dailyChallengeRound: 0,
   dailyChallengeTimeRemaining: 15,
 
-  setGameState: (state) => set((prev) => ({ ...prev, ...state })),
+  setGameState: (state) => set((prev) => {
+    const { idiomPack, ...rest } = state;
+    const update: Partial<GameStore> = { ...prev, ...rest };
+    if (idiomPack !== undefined) {
+      update.idiomPack = idiomPack;
+    }
+    return update;
+  }),
   
   setCurrentPlayer: (id, nickname, isSpectator = false) => set({
     currentPlayerId: id,
@@ -139,6 +155,9 @@ export const useGameStore = create<GameStore>((set) => ({
   })),
 
   setView: (view) => set({ view }),
+
+  setIdiomPack: (pack) => set({ idiomPack: pack }),
+  setEnabledIdiomPacks: (packs) => set({ enabledIdiomPacks: packs }),
 
   setCoins: (coins) => set({ coins }),
   setLastItemResult: (result) => set({ lastItemResult: result }),
@@ -187,6 +206,7 @@ export const useGameStore = create<GameStore>((set) => ({
     hintSuggestions: [],
     hintEliminated: null,
     autofillValue: null,
+    idiomPack: null,
   }),
 
   reset: () => set({
@@ -204,5 +224,6 @@ export const useGameStore = create<GameStore>((set) => ({
     hintSuggestions: [],
     hintEliminated: null,
     autofillValue: null,
+    idiomPack: null,
   }),
 }));

@@ -1,6 +1,7 @@
 import { GameService } from './gameService.js';
 import { Room, RoomInfo } from '../types/game.js';
 import { replayService } from './replayService.js';
+import { idiomPackService } from './idiomPackService.js';
 
 function generateRoomId(): string {
   return 'room_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
@@ -12,6 +13,7 @@ interface CreateRoomOptions {
   isPrivate: boolean;
   password?: string;
   createdBy: string;
+  idiomPackId?: string;
 }
 
 class RoomService {
@@ -56,6 +58,7 @@ class RoomService {
   createRoom(options: CreateRoomOptions): Room {
     const roomId = generateRoomId();
     const now = Date.now();
+    const idiomPackId = options.idiomPackId || 'default';
 
     const room: Room = {
       id: roomId,
@@ -66,16 +69,17 @@ class RoomService {
       createdAt: now,
       createdBy: options.createdBy,
       lastActivityAt: now,
+      idiomPackId,
     };
 
-    const gameService = new GameService(roomId);
+    const gameService = new GameService(roomId, idiomPackId);
     this.rooms.set(roomId, room);
     this.gameServices.set(roomId, gameService);
 
     const recorder = replayService.createRecorder(roomId, room.name, gameService.getState().currentIdiom);
     gameService.setReplayRecorder(recorder);
 
-    console.log(`Room created: ${room.id} (${room.name}) by ${room.createdBy}`);
+    console.log(`Room created: ${room.id} (${room.name}) by ${room.createdBy}, idiomPack: ${idiomPackId}`);
     return room;
   }
 
@@ -141,6 +145,8 @@ class RoomService {
     const gameService = this.gameServices.get(roomId);
     if (!room || !gameService) return undefined;
 
+    const idiomPack = idiomPackService.getPack(room.idiomPackId);
+
     return {
       id: room.id,
       name: room.name,
@@ -150,6 +156,8 @@ class RoomService {
       createdAt: room.createdAt,
       createdBy: room.createdBy,
       gameStatus: gameService.getState().gameStatus,
+      idiomPackId: room.idiomPackId,
+      idiomPackName: idiomPack?.name,
     };
   }
 

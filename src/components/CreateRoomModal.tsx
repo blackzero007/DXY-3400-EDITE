@@ -1,15 +1,17 @@
 import { useState, KeyboardEvent } from 'react';
-import { X, Plus, Lock, Unlock, Users, Crown, Check, Sparkles } from 'lucide-react';
+import { X, Plus, Lock, Unlock, Users, Crown, Check, Sparkles, BookOpen } from 'lucide-react';
 import { useAchievementStore, type AvailableTitle } from '../store/useAchievementStore';
 import { cn } from '../lib/utils';
+import type { IdiomPackListItem } from '../types/game';
 
 interface CreateRoomModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreate: (data: { name: string; maxPlayers: number; isPrivate: boolean; password?: string; nickname: string; selectedTitleId?: string | null }) => void;
+  onCreate: (data: { name: string; maxPlayers: number; isPrivate: boolean; password?: string; nickname: string; selectedTitleId?: string | null; idiomPackId?: string }) => void;
+  idiomPacks?: IdiomPackListItem[];
 }
 
-export function CreateRoomModal({ isOpen, onClose, onCreate }: CreateRoomModalProps) {
+export function CreateRoomModal({ isOpen, onClose, onCreate, idiomPacks = [] }: CreateRoomModalProps) {
   const [name, setName] = useState('');
   const [maxPlayers, setMaxPlayers] = useState(10);
   const [isPrivate, setIsPrivate] = useState(false);
@@ -17,6 +19,7 @@ export function CreateRoomModal({ isOpen, onClose, onCreate }: CreateRoomModalPr
   const [nickname, setNickname] = useState('');
   const [error, setError] = useState('');
   const [selectedTitleId, setSelectedTitleId] = useState<string | null>(null);
+  const [selectedIdiomPackId, setSelectedIdiomPackId] = useState<string>('default');
   const { availableTitles } = useAchievementStore();
 
   const storedTitles = typeof window !== 'undefined'
@@ -72,6 +75,7 @@ export function CreateRoomModal({ isOpen, onClose, onCreate }: CreateRoomModalPr
       password: isPrivate ? password.trim() : undefined,
       nickname: nickname.trim(),
       selectedTitleId,
+      idiomPackId: selectedIdiomPackId,
     });
 
     setName('');
@@ -79,6 +83,7 @@ export function CreateRoomModal({ isOpen, onClose, onCreate }: CreateRoomModalPr
     setIsPrivate(false);
     setPassword('');
     setNickname('');
+    setSelectedIdiomPackId('default');
     onClose();
   };
 
@@ -199,6 +204,43 @@ export function CreateRoomModal({ isOpen, onClose, onCreate }: CreateRoomModalPr
               />
             </div>
           )}
+
+          <div className="input-group">
+            <label style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <BookOpen size={14} className="text-[#d13a33]" />
+              选择成语包
+            </label>
+            <div className="idiom-pack-select mt-2 rounded-lg border-2 border-amber-200 bg-amber-50/50 overflow-hidden">
+              <select
+                value={selectedIdiomPackId}
+                onChange={(e) => setSelectedIdiomPackId(e.target.value)}
+                className="idiom-pack-select-input"
+              >
+                {idiomPacks.length === 0 ? (
+                  <option value="default">默认成语包（正在加载...）</option>
+                ) : (
+                  idiomPacks.map((pack) => (
+                    <option key={pack.id} value={pack.id}>
+                      {pack.isDefault ? '📚 ' : '📦 '}
+                      {pack.name}  ({pack.idiomCount} 条成语)
+                      {pack.author ? ` - ${pack.author}` : ''}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+            {idiomPacks.length > 0 && (() => {
+              const pack = idiomPacks.find((p) => p.id === selectedIdiomPackId);
+              if (pack?.description) {
+                return (
+                  <p className="idiom-pack-desc mt-2 text-xs text-[#7d6f56]">
+                    {pack.description}
+                  </p>
+                );
+              }
+              return null;
+            })()}
+          </div>
 
           {displayTitles.length > 0 && (
             <div className="input-group">
@@ -360,6 +402,23 @@ export function CreateRoomModal({ isOpen, onClose, onCreate }: CreateRoomModalPr
         .title-select-list::-webkit-scrollbar-thumb {
           background: rgba(212, 175, 55, 0.3);
           border-radius: 2px;
+        }
+        .idiom-pack-select-input {
+          width: 100%;
+          padding: 12px 16px;
+          background: transparent;
+          border: none;
+          outline: none;
+          font-family: "Noto Serif SC", serif;
+          font-size: 0.95rem;
+          color: #524738;
+          cursor: pointer;
+        }
+        .idiom-pack-select-input:focus {
+          outline: none;
+        }
+        .idiom-pack-desc {
+          padding: 0 4px;
         }
       `}</style>
     </div>

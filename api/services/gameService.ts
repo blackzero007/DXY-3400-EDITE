@@ -1,11 +1,20 @@
 import { GameState, Player, AnswerResult, ItemResult, ItemType, ITEM_CONFIGS } from '../types/game.js';
-import { isValidIdiom, getLastChar, getFirstChar, getRandomIdiom, getValidNextIdioms, getIdiomSet } from '../data/idioms.js';
+import {
+  isValidIdiom,
+  getLastChar,
+  getFirstChar,
+  getRandomIdiom,
+  getValidNextIdioms,
+  createIdiomContext,
+  type IdiomContext,
+} from '../data/idioms.js';
 import {
   initPlayerAchievements,
   checkAchievementsOnAnswer,
   checkAchievementsOnItemUse,
 } from './achievementService.js';
 import { ReplayRecorder } from './replayService.js';
+import { idiomPackService } from './idiomPackService.js';
 
 export const MAX_ROUNDS = 50;
 
@@ -13,9 +22,24 @@ export class GameService {
   private state: GameState;
   public roomId: string;
   public replayRecorder: ReplayRecorder | null = null;
+  private idiomCtx: IdiomContext;
+  public idiomPackId: string;
+  public idiomPackName: string;
 
-  constructor(roomId: string) {
+  constructor(roomId: string, idiomPackId?: string) {
     this.roomId = roomId;
+    this.idiomPackId = idiomPackId || 'default';
+
+    const pack = idiomPackService.getPack(this.idiomPackId);
+    if (pack && pack.enabled) {
+      this.idiomCtx = createIdiomContext(pack.idioms);
+      this.idiomPackName = pack.name;
+    } else {
+      this.idiomCtx = createIdiomContext();
+      this.idiomPackName = '默认成语包';
+      this.idiomPackId = 'default';
+    }
+
     const startIdiom = this.getStartIdiom();
     this.state = {
       currentIdiom: startIdiom,
@@ -36,17 +60,21 @@ export class GameService {
 
   private getStartIdiom(): string {
     for (let i = 0; i < 100; i++) {
-      const idiom = getRandomIdiom();
-      if (getValidNextIdioms(idiom).length > 5) {
+      const idiom = getRandomIdiom(this.idiomCtx);
+      if (getValidNextIdioms(idiom, this.idiomCtx).length > 5) {
         return idiom;
       }
     }
-    return '一心一意';
+    return this.idiomCtx.idiomList[0] || '一心一意';
   }
 
   getState(): Omit<GameState, 'usedIdioms'> {
     const { usedIdioms, ...rest } = this.state;
     return rest;
+  }
+
+  getIdiomPackInfo(): { id: string; name: string } {
+    return { id: this.idiomPackId, name: this.idiomPackName };
   }
 
   addPlayer(playerId: string, nickname: string): Player {
@@ -162,7 +190,7 @@ export class GameService {
       return result;
     }
 
-    if (!isValidIdiom(trimmedAnswer)) {
+    if (!isValidIdiom(trimmedAnswer, this.idiomCtx)) {
       const result = { success: false, message: `"${trimmedAnswer}" 不是合法成语` };
       if (this.replayRecorder) {
         this.replayRecorder.recordPlayerAnswer(playerId, player.nickname, answer, false, result.message);
@@ -229,7 +257,7 @@ export class GameService {
       gameEnded = true;
       endReason = 'max_rounds';
     } else {
-      const validNext = getValidNextIdioms(trimmedAnswer).filter(
+      const validNext = getValidNextIdioms(trimmedAnswer, this.idiomCtx).filter(
         (idiom) => !this.state.usedIdioms.has(idiom)
       );
       if (validNext.length === 0) {
@@ -285,11 +313,11 @@ export class GameService {
     }
 
     const lastChar = getLastChar(this.state.currentIdiom);
-    const allIdioms = getIdiomSet();
+    const allIdioms = this.idiomCtx.idiomSet;
 
     switch (itemType) {
       case 'hint_suggest': {
-        const validNext = getValidNextIdioms(this.state.currentIdiom)
+        const validNext = getValidNextIdioms(this.state.currentIdiom, this.idiomCtx)
           .filter(idiom => !this.state.usedIdioms.has(idiom));
 
         if (validNext.length === 0) {
@@ -350,7 +378,7 @@ export class GameService {
       }
 
       case 'hint_autofill': {
-        const validNext = getValidNextIdioms(this.state.currentIdiom)
+        const validNext = getValidNextIdioms(this.state.currentIdiom, this.idiomCtx)
           .filter(idiom => !this.state.usedIdioms.has(idiom));
 
         if (validNext.length === 0) {
