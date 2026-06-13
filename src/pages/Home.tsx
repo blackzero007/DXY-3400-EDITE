@@ -10,6 +10,7 @@ import { DailyChallenge } from '../components/DailyChallenge';
 import { CollectionPage } from '../components/CollectionPage';
 import { AchievementPanel } from '../components/AchievementPanel';
 import { AchievementNotification } from '../components/AchievementNotification';
+import { TitleBadge } from '../components/TitleBadge';
 import { useGameSocket } from '../hooks/useGameSocket';
 import { useGameStore } from '../store/useGameStore';
 import { useAchievementStore } from '../store/useAchievementStore';
@@ -81,7 +82,10 @@ export function Home() {
             <>
               <div className="player-info">
                 <span className="player-label">玩家：</span>
-                <span className="player-name-display">{currentPlayerNickname}</span>
+                <span className="player-name-display" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                  {currentPlayerNickname}
+                  <TitleBadge size="sm" />
+                </span>
               </div>
               <button
                 className="achievement-btn"

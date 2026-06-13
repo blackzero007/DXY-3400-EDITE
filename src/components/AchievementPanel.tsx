@@ -20,6 +20,7 @@ import type {
   AchievementType,
 } from '../types/achievement';
 import { cn } from '../lib/utils';
+import { useGameSocket } from '../hooks/useGameSocket';
 
 const CATEGORY_CONFIG: Record<
   AchievementConfig['category'],
@@ -171,8 +172,9 @@ export function AchievementPanel() {
     getAchievementsByCategory,
     availableTitles,
     equippedTitle,
-    setEquippedTitle,
+    isUnlocked,
   } = useAchievementStore();
+  const { equipTitle } = useGameSocket();
 
   if (!showAchievementPanel) return null;
 
@@ -181,11 +183,7 @@ export function AchievementPanel() {
   const progressPercent = Math.round((unlocked / total) * 100);
 
   const handleSelectTitle = (titleId: AchievementType | null) => {
-    if (titleId === null) {
-      setEquippedTitle(null);
-    } else {
-      setEquippedTitle(titleId);
-    }
+    equipTitle(titleId);
   };
 
   return (
@@ -302,7 +300,7 @@ export function AchievementPanel() {
                     {catConfig.label}
                   </h4>
                   <span className="text-xs text-[#978b70] ml-1">
-                    ({achievements.filter((a) => achievements.includes(a)).length})
+                    ({achievements.filter((a) => isUnlocked(a.id)).length}/{achievements.length})
                   </span>
                 </div>
                 <div className="achievement-grid grid grid-cols-1 md:grid-cols-2 gap-3">

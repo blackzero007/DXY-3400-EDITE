@@ -70,6 +70,23 @@ function setupSocketListeners() {
       stats: data.stats,
     });
     useAchievementStore.getState().setAvailableTitles(data.availableTitles);
+
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('achievement_available_titles', JSON.stringify(data.availableTitles));
+      } catch { /* ignore */ }
+
+      const preferredTitle = localStorage.getItem('preferred_title');
+      if (preferredTitle) {
+        const isValid = data.availableTitles.some((t) => t.id === preferredTitle);
+        if (isValid) {
+          setTimeout(() => {
+            equipTitle(preferredTitle as AchievementType);
+          }, 300);
+        }
+      }
+    }
+
     state.setView('game');
     state.resetGame();
     state.addMessage({
@@ -94,6 +111,23 @@ function setupSocketListeners() {
       stats: data.stats,
     });
     useAchievementStore.getState().setAvailableTitles(data.availableTitles);
+
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('achievement_available_titles', JSON.stringify(data.availableTitles));
+      } catch { /* ignore */ }
+
+      const preferredTitle = localStorage.getItem('preferred_title');
+      if (preferredTitle) {
+        const isValid = data.availableTitles.some((t) => t.id === preferredTitle);
+        if (isValid) {
+          setTimeout(() => {
+            equipTitle(preferredTitle as AchievementType);
+          }, 300);
+        }
+      }
+    }
+
     state.setView('game');
     state.resetGame();
   });
@@ -243,10 +277,16 @@ function setupSocketListeners() {
 
   sock.on('achievement_unlocked', (event: AchievementUnlockedEvent) => {
     useAchievementStore.getState().addUnlockedAchievement(event);
+    if (typeof window !== 'undefined') {
+      const titles = useAchievementStore.getState().availableTitles;
+      try {
+        localStorage.setItem('achievement_available_titles', JSON.stringify(titles));
+      } catch { /* ignore */ }
+    }
   });
 
-  sock.on('title_equipped', (data: { title: string | null }) => {
-    useAchievementStore.getState().setEquippedTitle(data.title);
+  sock.on('title_equipped', (data: { achievementId: AchievementType | null; equippedTitle: string | null }) => {
+    useAchievementStore.getState().setEquippedTitle(data.achievementId);
   });
 
   sock.on('player_title_updated', (data: { playerId: string; equippedTitle: string | null }) => {
@@ -259,6 +299,11 @@ function setupSocketListeners() {
 
   sock.on('available_titles', (titles: AvailableTitle[]) => {
     useAchievementStore.getState().setAvailableTitles(titles);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('achievement_available_titles', JSON.stringify(titles));
+      } catch { /* ignore */ }
+    }
   });
 
   sock.on('achievement_progress', (data: { achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats }) => {
@@ -275,12 +320,24 @@ export function initGameSocket() {
   setupSocketListeners();
 }
 
-export function createRoom(options: { name: string; maxPlayers: number; isPrivate: boolean; password?: string; nickname: string }) {
-  getSocket().emit('create_room', options);
+export function createRoom(options: { name: string; maxPlayers: number; isPrivate: boolean; password?: string; nickname: string; selectedTitleId?: string | null }) {
+  const { selectedTitleId, ...rest } = options;
+  if (typeof window !== 'undefined' && selectedTitleId !== undefined) {
+    if (selectedTitleId !== null) {
+      localStorage.setItem('preferred_title', selectedTitleId);
+    }
+  }
+  getSocket().emit('create_room', rest);
 }
 
-export function joinRoom(options: { roomId: string; nickname: string; password?: string }) {
-  getSocket().emit('join_room', options);
+export function joinRoom(options: { roomId: string; nickname: string; password?: string; selectedTitleId?: string | null }) {
+  const { selectedTitleId, ...rest } = options;
+  if (typeof window !== 'undefined' && selectedTitleId !== undefined) {
+    if (selectedTitleId !== null) {
+      localStorage.setItem('preferred_title', selectedTitleId);
+    }
+  }
+  getSocket().emit('join_room', rest);
 }
 
 export function leaveRoom() {
