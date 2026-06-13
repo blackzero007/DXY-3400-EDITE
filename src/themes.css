@@ -1,0 +1,280 @@
+:root,
+:root[data-theme="ink"] {
+  --font-family-base: "Noto Serif SC", "Source Han Serif SC", serif;
+  --font-family-calligraphy: "ZCOOL XiaoWei", "STKaiti", "KaiTi", serif;
+
+  --color-text-primary: #3c342b;
+  --color-text-secondary: #524738;
+  --color-text-muted: #7d6f56;
+  --color-text-faint: #978b70;
+  --color-text-disabled: #b5ac97;
+
+  --color-accent-primary: #d13a33;
+  --color-accent-secondary: #922824;
+  --color-accent-hover: #b02d27;
+  --color-accent-glow: rgba(209, 58, 51, 0.4);
+
+  --color-gold-primary: #d4af37;
+  --color-gold-secondary: #c79a23;
+  --color-gold-soft: rgba(212, 175, 55, 0.4);
+
+  --color-success: #42957d;
+  --color-success-soft: rgba(66, 149, 125, 0.3);
+
+  --color-bg-base: #fdfbf7;
+  --color-bg-surface: #fffdf8;
+  --color-bg-card: linear-gradient(180deg, #fffdf8 0%, #faf5eb 100%);
+  --color-bg-header: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(250, 245, 235, 0.9) 100%);
+  --color-bg-input: rgba(255, 255, 255, 0.9);
+  --color-bg-disabled: #f5f0e6;
+
+  --color-border-primary: rgba(212, 175, 55, 0.3);
+  --color-border-secondary: rgba(212, 175, 55, 0.2);
+  --color-border-accent: #d4af37;
+  --color-border-inner: rgba(209, 58, 51, 0.15);
+
+  --color-shadow: rgba(32, 28, 22, 0.08);
+  --color-shadow-lg: rgba(32, 28, 22, 0.15);
+  --color-shadow-accent: rgba(209, 58, 51, 0.3);
+  --color-shadow-gold: rgba(212, 175, 55, 0.3);
+
+  --bg-texture:
+    radial-gradient(circle at 20% 30%, rgba(212, 175, 55, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(209, 58, 51, 0.03) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+
+  --scroll-bar-bg: rgba(212, 175, 55, 0.1);
+  --scroll-bar-thumb: rgba(212, 175, 55, 0.4);
+
+  --header-gradient: linear-gradient(90deg, #d4af37, #c41e3a, #d4af37);
+
+  --idiom-highlight-color: #d13a33;
+  --idiom-highlight-glow: 0 0 20px rgba(209, 58, 51, 0.4);
+
+  --avatar-gradient: linear-gradient(135deg, #d4af37, #c79a23);
+
+  --me-tag-bg: linear-gradient(135deg, #d13a33, #922824);
+  --spectator-bg: rgba(66, 149, 125, 0.12);
+  --spectator-border: rgba(66, 149, 125, 0.3);
+  --spectator-color: #42957d;
+
+  --modal-overlay: rgba(32, 28, 22, 0.6);
+
+  --scroll-wood: linear-gradient(90deg, #8b4513, #a0522d, #8b4513);
+  --scroll-wood-end: linear-gradient(90deg, #654321, #8b4513, #654321);
+  --scroll-paper: linear-gradient(180deg, #fffef7 0%, #fdf6e3 100%);
+
+  --item-btn-bg: linear-gradient(135deg, rgba(212, 175, 55, 0.08), rgba(212, 175, 55, 0.02));
+  --item-btn-hover-bg: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.08));
+  --item-btn-top-line: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.5), transparent);
+}
+
+:root[data-theme="bamboo"] {
+  --font-family-base: "Noto Serif SC", "Source Han Serif SC", serif;
+  --font-family-calligraphy: "ZCOOL XiaoWei", "STKaiti", "KaiTi", serif;
+
+  --color-text-primary: #2a3a2e;
+  --color-text-secondary: #3d5240;
+  --color-text-muted: #5a7a5e;
+  --color-text-faint: #7a9a7d;
+  --color-text-disabled: #a3bfa5;
+
+  --color-accent-primary: #4a8b5e;
+  --color-accent-secondary: #2d6b40;
+  --color-accent-hover: #3a7a4e;
+  --color-accent-glow: rgba(74, 139, 94, 0.4);
+
+  --color-gold-primary: #8fbc8f;
+  --color-gold-secondary: #6b9e6e;
+  --color-gold-soft: rgba(143, 188, 143, 0.4);
+
+  --color-success: #4a8b5e;
+  --color-success-soft: rgba(74, 139, 94, 0.3);
+
+  --color-bg-base: #f5f9f2;
+  --color-bg-surface: #fafcfa;
+  --color-bg-card: linear-gradient(180deg, #fafcfa 0%, #eef5ea 100%);
+  --color-bg-header: linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(238, 245, 234, 0.9) 100%);
+  --color-bg-input: rgba(255, 255, 255, 0.9);
+  --color-bg-disabled: #e8efe4;
+
+  --color-border-primary: rgba(107, 158, 110, 0.35);
+  --color-border-secondary: rgba(107, 158, 110, 0.2);
+  --color-border-accent: #6b9e6e;
+  --color-border-inner: rgba(74, 139, 94, 0.15);
+
+  --color-shadow: rgba(42, 58, 46, 0.08);
+  --color-shadow-lg: rgba(42, 58, 46, 0.15);
+  --color-shadow-accent: rgba(74, 139, 94, 0.3);
+  --color-shadow-gold: rgba(107, 158, 110, 0.3);
+
+  --bg-texture:
+    radial-gradient(circle at 15% 25%, rgba(74, 139, 94, 0.06) 0%, transparent 50%),
+    radial-gradient(circle at 85% 75%, rgba(107, 158, 110, 0.04) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.025'/%3E%3C/svg%3E");
+
+  --scroll-bar-bg: rgba(107, 158, 110, 0.1);
+  --scroll-bar-thumb: rgba(107, 158, 110, 0.4);
+
+  --header-gradient: linear-gradient(90deg, #6b9e6e, #4a8b5e, #6b9e6e);
+
+  --idiom-highlight-color: #2d6b40;
+  --idiom-highlight-glow: 0 0 20px rgba(74, 139, 94, 0.45);
+
+  --avatar-gradient: linear-gradient(135deg, #6b9e6e, #4a8b5e);
+
+  --me-tag-bg: linear-gradient(135deg, #4a8b5e, #2d6b40);
+  --spectator-bg: rgba(184, 134, 11, 0.12);
+  --spectator-border: rgba(184, 134, 11, 0.3);
+  --spectator-color: #a0740c;
+
+  --modal-overlay: rgba(42, 58, 46, 0.55);
+
+  --scroll-wood: linear-gradient(90deg, #5a7a4a, #6b8f5a, #5a7a4a);
+  --scroll-wood-end: linear-gradient(90deg, #3e5a35, #5a7a4a, #3e5a35);
+  --scroll-paper: linear-gradient(180deg, #f9fcf7 0%, #eef5ea 100%);
+
+  --item-btn-bg: linear-gradient(135deg, rgba(107, 158, 110, 0.1), rgba(107, 158, 110, 0.02));
+  --item-btn-hover-bg: linear-gradient(135deg, rgba(107, 158, 110, 0.2), rgba(107, 158, 110, 0.08));
+  --item-btn-top-line: linear-gradient(90deg, transparent, rgba(107, 158, 110, 0.5), transparent);
+}
+
+:root[data-theme="palace"] {
+  --font-family-base: "Noto Serif SC", "Source Han Serif SC", serif;
+  --font-family-calligraphy: "ZCOOL XiaoWei", "STKaiti", "KaiTi", serif;
+
+  --color-text-primary: #3a1414;
+  --color-text-secondary: #5c2a2a;
+  --color-text-muted: #8a4a4a;
+  --color-text-faint: #aa6b6b;
+  --color-text-disabled: #c99a9a;
+
+  --color-accent-primary: #c1272d;
+  --color-accent-secondary: #8b1a1f;
+  --color-accent-hover: #a01f24;
+  --color-accent-glow: rgba(193, 39, 45, 0.45);
+
+  --color-gold-primary: #d4a017;
+  --color-gold-secondary: #b8860b;
+  --color-gold-soft: rgba(212, 160, 23, 0.45);
+
+  --color-success: #c1272d;
+  --color-success-soft: rgba(193, 39, 45, 0.3);
+
+  --color-bg-base: #faf3e9;
+  --color-bg-surface: #fff9f0;
+  --color-bg-card: linear-gradient(180deg, #fff9f0 0%, #f5e6d0 100%);
+  --color-bg-header: linear-gradient(135deg, rgba(255,249,240,0.95) 0%, rgba(245, 230, 208, 0.9) 100%);
+  --color-bg-input: rgba(255, 255, 255, 0.92);
+  --color-bg-disabled: #ece0cc;
+
+  --color-border-primary: rgba(212, 160, 23, 0.4);
+  --color-border-secondary: rgba(212, 160, 23, 0.25);
+  --color-border-accent: #d4a017;
+  --color-border-inner: rgba(193, 39, 45, 0.18);
+
+  --color-shadow: rgba(58, 20, 20, 0.1);
+  --color-shadow-lg: rgba(58, 20, 20, 0.18);
+  --color-shadow-accent: rgba(193, 39, 45, 0.35);
+  --color-shadow-gold: rgba(212, 160, 23, 0.35);
+
+  --bg-texture:
+    radial-gradient(circle at 20% 30%, rgba(212, 160, 23, 0.08) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(193, 39, 45, 0.05) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.035'/%3E%3C/svg%3E");
+
+  --scroll-bar-bg: rgba(212, 160, 23, 0.12);
+  --scroll-bar-thumb: rgba(212, 160, 23, 0.45);
+
+  --header-gradient: linear-gradient(90deg, #d4a017, #c1272d, #d4a017);
+
+  --idiom-highlight-color: #c1272d;
+  --idiom-highlight-glow: 0 0 22px rgba(193, 39, 45, 0.5);
+
+  --avatar-gradient: linear-gradient(135deg, #d4a017, #b8860b);
+
+  --me-tag-bg: linear-gradient(135deg, #c1272d, #8b1a1f);
+  --spectator-bg: rgba(107, 158, 110, 0.15);
+  --spectator-border: rgba(107, 158, 110, 0.35);
+  --spectator-color: #4a8b5e;
+
+  --modal-overlay: rgba(58, 20, 20, 0.6);
+
+  --scroll-wood: linear-gradient(90deg, #8b0000, #c1272d, #8b0000);
+  --scroll-wood-end: linear-gradient(90deg, #5c0000, #8b0000, #5c0000);
+  --scroll-paper: linear-gradient(180deg, #fffaf0 0%, #faf0dc 100%);
+
+  --item-btn-bg: linear-gradient(135deg, rgba(212, 160, 23, 0.12), rgba(212, 160, 23, 0.03));
+  --item-btn-hover-bg: linear-gradient(135deg, rgba(212, 160, 23, 0.22), rgba(212, 160, 23, 0.1));
+  --item-btn-top-line: linear-gradient(90deg, transparent, rgba(212, 160, 23, 0.55), transparent);
+}
+
+:root[data-theme="porcelain"] {
+  --font-family-base: "Noto Serif SC", "Source Han Serif SC", serif;
+  --font-family-calligraphy: "ZCOOL XiaoWei", "STKaiti", "KaiTi", serif;
+
+  --color-text-primary: #1a3a5c;
+  --color-text-secondary: #2d5a82;
+  --color-text-muted: #5078a0;
+  --color-text-faint: #7a9cc0;
+  --color-text-disabled: #a8c0d8;
+
+  --color-accent-primary: #1e5a99;
+  --color-accent-secondary: #143d6e;
+  --color-accent-hover: #194c85;
+  --color-accent-glow: rgba(30, 90, 153, 0.4);
+
+  --color-gold-primary: #2a6db0;
+  --color-gold-secondary: #1e5a99;
+  --color-gold-soft: rgba(42, 109, 176, 0.4);
+
+  --color-success: #1e5a99;
+  --color-success-soft: rgba(30, 90, 153, 0.3);
+
+  --color-bg-base: #f4f8fb;
+  --color-bg-surface: #fafcfd;
+  --color-bg-card: linear-gradient(180deg, #fafcfd 0%, #eaf2f8 100%);
+  --color-bg-header: linear-gradient(135deg, rgba(255,255,255,0.94) 0%, rgba(234, 242, 248, 0.9) 100%);
+  --color-bg-input: rgba(255, 255, 255, 0.92);
+  --color-bg-disabled: #e0eaf3;
+
+  --color-border-primary: rgba(42, 109, 176, 0.3);
+  --color-border-secondary: rgba(42, 109, 176, 0.2);
+  --color-border-accent: #2a6db0;
+  --color-border-inner: rgba(30, 90, 153, 0.15);
+
+  --color-shadow: rgba(26, 58, 92, 0.08);
+  --color-shadow-lg: rgba(26, 58, 92, 0.15);
+  --color-shadow-accent: rgba(30, 90, 153, 0.3);
+  --color-shadow-gold: rgba(42, 109, 176, 0.3);
+
+  --bg-texture:
+    radial-gradient(circle at 25% 20%, rgba(42, 109, 176, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 75% 80%, rgba(30, 90, 153, 0.04) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.02'/%3E%3C/svg%3E");
+
+  --scroll-bar-bg: rgba(42, 109, 176, 0.1);
+  --scroll-bar-thumb: rgba(42, 109, 176, 0.4);
+
+  --header-gradient: linear-gradient(90deg, #2a6db0, #1e5a99, #2a6db0);
+
+  --idiom-highlight-color: #1e5a99;
+  --idiom-highlight-glow: 0 0 20px rgba(30, 90, 153, 0.45);
+
+  --avatar-gradient: linear-gradient(135deg, #2a6db0, #1e5a99);
+
+  --me-tag-bg: linear-gradient(135deg, #1e5a99, #143d6e);
+  --spectator-bg: rgba(184, 134, 11, 0.12);
+  --spectator-border: rgba(184, 134, 11, 0.3);
+  --spectator-color: #a0740c;
+
+  --modal-overlay: rgba(26, 58, 92, 0.55);
+
+  --scroll-wood: linear-gradient(90deg, #1e5a99, #2a6db0, #1e5a99);
+  --scroll-wood-end: linear-gradient(90deg, #143d6e, #1e5a99, #143d6e);
+  --scroll-paper: linear-gradient(180deg, #fbfdff 0%, #eef5fb 100%);
+
+  --item-btn-bg: linear-gradient(135deg, rgba(42, 109, 176, 0.08), rgba(42, 109, 176, 0.02));
+  --item-btn-hover-bg: linear-gradient(135deg, rgba(42, 109, 176, 0.2), rgba(42, 109, 176, 0.08));
+  --item-btn-top-line: linear-gradient(90deg, transparent, rgba(42, 109, 176, 0.5), transparent);
+}

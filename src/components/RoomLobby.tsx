@@ -5,6 +5,7 @@ import { useGameStore } from '../store/useGameStore';
 import { useCollectionStore } from '../store/useCollectionStore';
 import { CreateRoomModal } from './CreateRoomModal';
 import { JoinRoomModal } from './JoinRoomModal';
+import { ThemeSelector } from './ThemeSelector';
 import type { RoomInfo } from '../types/game';
 import {
   Plus,
@@ -172,6 +173,7 @@ export function RoomLobby() {
           </span>
         </div>
         <div className="lobby-right">
+          <ThemeSelector />
           <button
             className="btn-refresh"
             onClick={handleRefresh}

@@ -12,6 +12,7 @@ import { AchievementPanel } from '../components/AchievementPanel';
 import { AchievementNotification } from '../components/AchievementNotification';
 import { TitleBadge } from '../components/TitleBadge';
 import { AdminPage } from '../components/AdminPage';
+import { ThemeSelector } from '../components/ThemeSelector';
 import { useGameSocket } from '../hooks/useGameSocket';
 import { useGameStore } from '../store/useGameStore';
 import { useAchievementStore } from '../store/useAchievementStore';
@@ -92,6 +93,7 @@ export function Home() {
         <div className="header-right">
           {isJoined ? (
             <>
+              <ThemeSelector />
               <div className="player-info">
                 <span className="player-label">{isSpectator ? '旁观：' : '玩家：'}</span>
                 <span className="player-name-display" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
@@ -137,13 +139,16 @@ export function Home() {
               </button>
             </>
           ) : (
-            <button
-              className="join-game-btn"
-              onClick={handleLeaveRoom}
-            >
-              <HomeIcon size={18} />
-              <span>返回大厅</span>
-            </button>
+            <>
+              <ThemeSelector />
+              <button
+                className="join-game-btn"
+                onClick={handleLeaveRoom}
+              >
+                <HomeIcon size={18} />
+                <span>返回大厅</span>
+              </button>
+            </>
           )}
         </div>
       </header>

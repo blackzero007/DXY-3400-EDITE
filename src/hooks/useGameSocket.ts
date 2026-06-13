@@ -1,10 +1,11 @@
 import { io, Socket } from 'socket.io-client';
-import type { GameState, AnswerResult, ChatMessage, Player, Room, RoomInfo, ItemResult, ItemType, IdiomPackInfo, IdiomPackListItem, GameStateWithIdiomPack } from '../types/game';
+import type { AnswerResult, ChatMessage, Player, Room, RoomInfo, ItemResult, ItemType, IdiomPackInfo, IdiomPackListItem, GameStateWithIdiomPack } from '../types/game';
 import type { DailyChallengeInfo, DailyChallengeResult, DailyChallengeFinalResult, DailyChallengeStarted } from '../types/dailyChallenge';
 import type { AchievementType, AchievementUnlockedEvent, PlayerAchievementProgress } from '../types/achievement';
 import { useGameStore } from '../store/useGameStore';
 import { useCollectionStore } from '../store/useCollectionStore';
 import { useAchievementStore, type PlayerStats, type AvailableTitle } from '../store/useAchievementStore';
+import { soundManager } from '../lib/soundManager';
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || '';
 
@@ -26,6 +27,19 @@ function setupSocketListeners() {
   isSetup = true;
 
   const sock = getSocket();
+
+  if (typeof window !== 'undefined') {
+    soundManager.loadSettings();
+    const unlock = () => {
+      soundManager.unlock();
+      window.removeEventListener('click', unlock);
+      window.removeEventListener('keydown', unlock);
+      window.removeEventListener('touchstart', unlock);
+    };
+    window.addEventListener('click', unlock);
+    window.addEventListener('keydown', unlock);
+    window.addEventListener('touchstart', unlock);
+  }
 
   sock.on('connect', () => {
     console.log('Connected to game server');
@@ -161,9 +175,14 @@ function setupSocketListeners() {
 
   sock.on('game_state', (state: GameStateWithIdiomPack) => {
     const { idiomPack, ...rest } = state;
+    const prevState = useGameStore.getState();
+    const prevIdiom = prevState.currentIdiom;
     useGameStore.getState().setGameState(rest);
     if (idiomPack) {
       useGameStore.getState().setIdiomPack(idiomPack);
+    }
+    if (prevIdiom && state.currentIdiom && prevIdiom !== state.currentIdiom && state.gameStatus === 'playing') {
+      soundManager.play('round_start');
     }
     const toUnlock: string[] = [];
     if (state.currentIdiom) toUnlock.push(state.currentIdiom);
@@ -177,14 +196,39 @@ function setupSocketListeners() {
 
   sock.on('player_joined', (player: Player) => {
     console.log('Player joined:', player.nickname);
+    soundManager.play('player_join');
+    const state = useGameStore.getState();
+    state.addMessage({
+      id: Date.now().toString(),
+      type: 'system',
+      playerId: 'system',
+      nickname: '系统',
+      message: `「${player.nickname}」加入了房间`,
+      timestamp: Date.now(),
+    });
   });
 
-  sock.on('player_left', (data: { id: string }) => {
+  sock.on('player_left', (data: { id: string; nickname?: string }) => {
     console.log('Player left:', data.id);
+    soundManager.play('player_leave');
+    const state = useGameStore.getState();
+    if (data.nickname) {
+      state.addMessage({
+        id: Date.now().toString(),
+        type: 'system',
+        playerId: 'system',
+        nickname: '系统',
+        message: `「${data.nickname}」离开了房间`,
+        timestamp: Date.now(),
+      });
+    }
   });
 
   sock.on('answer_result', (result: AnswerResult) => {
     useGameStore.getState().setLastAnswerResult(result);
+    if (!result.success) {
+      soundManager.play('answer_fail');
+    }
   });
 
   sock.on('answer_success', (data: AnswerResult & { gameState: GameStateWithIdiomPack }) => {
@@ -195,6 +239,7 @@ function setupSocketListeners() {
       state.setIdiomPack(idiomPack);
     }
     state.setLastAnswerResult(data);
+    soundManager.play('answer_success');
     
     if (data.playerId === state.currentPlayerId) {
       state.triggerScoreAnimation(data.score || 0);
@@ -236,6 +281,9 @@ function setupSocketListeners() {
 
   sock.on('chat_message', (msg: ChatMessage) => {
     useGameStore.getState().addMessage(msg);
+    if (msg.type === 'player') {
+      soundManager.play('chat_message');
+    }
   });
 
   sock.on('daily_challenge_info', (info: DailyChallengeInfo) => {
@@ -329,6 +377,7 @@ function setupSocketListeners() {
 
   sock.on('game_ended', (data: { endReason: string; replayId: string | null; finalPlayers: Player[]; chain: string[] }) => {
     console.log('Game ended:', data);
+    soundManager.play('game_end');
     if (data.replayId && typeof window !== 'undefined') {
       try {
         const stored = localStorage.getItem('last_replay_id');

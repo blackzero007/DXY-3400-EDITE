@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useCallback, KeyboardEvent } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useGameSocket } from '../hooks/useGameSocket';
+import { soundManager } from '../lib/soundManager';
+import { ThemeSelector } from './ThemeSelector';
 import {
   Home as HomeIcon,
   Trophy,
@@ -44,6 +46,7 @@ export function DailyChallenge() {
   const [showNicknameModal, setShowNicknameModal] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const timerRef = useRef<number | null>(null);
+  const warnedTimesRef = useRef<Set<number>>(new Set());
 
   const startTimer = useCallback(() => {
     if (timerRef.current) {
@@ -51,9 +54,14 @@ export function DailyChallenge() {
     }
 
     setDailyChallengeTimeRemaining(15);
+    warnedTimesRef.current.clear();
 
     timerRef.current = window.setInterval(() => {
       const current = useGameStore.getState().dailyChallengeTimeRemaining;
+      if (current <= 3 && current >= 1 && !warnedTimesRef.current.has(current)) {
+        warnedTimesRef.current.add(current);
+        soundManager.play('countdown_warning');
+      }
       if (current <= 1) {
         if (timerRef.current) {
           clearInterval(timerRef.current);
@@ -73,6 +81,7 @@ export function DailyChallenge() {
   useEffect(() => {
     if (dailyChallengeStarted && !dailyChallengeFinal) {
       startTimer();
+      soundManager.play('round_start');
     }
     return () => {
       if (timerRef.current) {
@@ -91,9 +100,11 @@ export function DailyChallenge() {
   useEffect(() => {
     if (dailyChallengeResult && !dailyChallengeResult.isCorrect) {
       setError(dailyChallengeResult.message);
+      soundManager.play('answer_fail');
     } else if (dailyChallengeResult?.isCorrect) {
       setError('');
       setAnswer('');
+      soundManager.play('answer_success');
     }
   }, [dailyChallengeResult]);
 
@@ -161,7 +172,7 @@ export function DailyChallenge() {
             <span>返回大厅</span>
           </button>
           <h1 className="daily-title">每日挑战</h1>
-          <div style={{ width: 100 }} />
+          <ThemeSelector />
         </header>
 
         <main className="daily-main">
@@ -305,7 +316,7 @@ export function DailyChallenge() {
             <span>返回大厅</span>
           </button>
           <h1 className="daily-title">挑战结果</h1>
-          <div style={{ width: 100 }} />
+          <ThemeSelector />
         </header>
 
         <main className="daily-main">
@@ -404,8 +415,11 @@ export function DailyChallenge() {
           <span>退出</span>
         </button>
         <h1 className="daily-title">每日挑战</h1>
-        <div className="round-badge">
-          第 {dailyChallengeRound}/{dailyChallengeInfo?.totalRounds || 10} 题
+        <div className="daily-header-right">
+          <div className="round-badge">
+            第 {dailyChallengeRound}/{dailyChallengeInfo?.totalRounds || 10} 题
+          </div>
+          <ThemeSelector />
         </div>
       </header>
 
@@ -527,6 +541,13 @@ const dailyStyles = `
     justify-content: space-between;
     align-items: center;
     margin-bottom: 24px;
+    gap: 12px;
+  }
+
+  .daily-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   .back-btn {

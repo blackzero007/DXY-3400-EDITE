@@ -3,10 +3,10 @@
 @tailwind utilities;
 
 :root {
-  font-family: "Noto Serif SC", "Source Han Serif SC", serif;
+  font-family: var(--font-family-base);
   line-height: 1.6;
   font-weight: 400;
-  color: #3c342b;
+  color: var(--color-text-primary);
   
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -21,11 +21,8 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: #fdfbf7;
-  background-image: 
-    radial-gradient(circle at 20% 30%, rgba(212, 175, 55, 0.05) 0%, transparent 50%),
-    radial-gradient(circle at 80% 70%, rgba(209, 58, 51, 0.03) 0%, transparent 50%),
-    url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
+  background-color: var(--color-bg-base);
+  background-image: var(--bg-texture);
   background-size: cover, cover, 200px 200px;
 }
 
@@ -34,7 +31,7 @@ body {
 }
 
 .font-calligraphy {
-  font-family: "ZCOOL XiaoWei", "STKaiti", "KaiTi", serif;
+  font-family: var(--font-family-calligraphy);
 }
 
 .game-container {
@@ -51,10 +48,10 @@ body {
   justify-content: space-between;
   align-items: center;
   padding: 20px 30px;
-  background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(250, 245, 235, 0.9) 100%);
+  background: var(--color-bg-header);
   border-radius: 16px;
-  border: 1px solid rgba(212, 175, 55, 0.3);
-  box-shadow: 0 4px 20px rgba(32, 28, 22, 0.08);
+  border: 1px solid var(--color-border-primary);
+  box-shadow: 0 4px 20px var(--color-shadow);
   margin-bottom: 24px;
   position: relative;
   overflow: hidden;
@@ -67,23 +64,28 @@ body {
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #d4af37, #c41e3a, #d4af37);
+  background: var(--header-gradient);
 }
 
 .game-title {
-  font-family: "ZCOOL XiaoWei", "STKaiti", "KaiTi", serif;
+  font-family: var(--font-family-calligraphy);
   font-size: 2rem;
   font-weight: 500;
-  color: #922824;
+  color: var(--color-accent-secondary);
   margin: 0;
   letter-spacing: 0.1em;
   text-shadow: 2px 2px 4px rgba(209, 58, 51, 0.1);
 }
 
 .game-subtitle {
-  color: #7d6f56;
+  color: var(--color-text-muted);
   margin: 4px 0 0;
   font-size: 0.9rem;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
 }
 
 .header-right {
@@ -97,20 +99,20 @@ body {
   align-items: center;
   gap: 8px;
   padding: 10px 24px;
-  background: linear-gradient(135deg, #d13a33 0%, #b02d27 100%);
+  background: linear-gradient(135deg, var(--color-accent-primary) 0%, var(--color-accent-secondary) 100%);
   color: white;
   border: none;
   border-radius: 8px;
-  font-family: "Noto Serif SC", serif;
+  font-family: var(--font-family-base);
   font-size: 0.95rem;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 15px rgba(209, 58, 51, 0.3);
+  box-shadow: 0 4px 15px var(--color-shadow-accent);
 }
 
 .join-game-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(209, 58, 51, 0.4);
+  box-shadow: 0 6px 20px var(--color-shadow-accent);
 }
 
 .join-game-btn:active {
@@ -122,20 +124,20 @@ body {
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  background: rgba(212, 175, 55, 0.1);
-  border: 1px solid rgba(212, 175, 55, 0.3);
+  background: var(--color-gold-soft);
+  border: 1px solid var(--color-border-primary);
   border-radius: 20px;
 }
 
 .player-label {
-  color: #7d6f56;
+  color: var(--color-text-muted);
   font-size: 0.85rem;
 }
 
 .player-name-display {
-  color: #c79a23;
+  color: var(--color-gold-secondary);
   font-weight: 600;
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
 }
 
 .game-main {
@@ -159,11 +161,11 @@ body {
 }
 
 .game-area {
-  background: linear-gradient(180deg, #fffdf8 0%, #faf5eb 100%);
+  background: var(--color-bg-card);
   border-radius: 16px;
   padding: 40px;
-  border: 1px solid rgba(212, 175, 55, 0.25);
-  box-shadow: 0 8px 40px rgba(32, 28, 22, 0.1);
+  border: 1px solid var(--color-border-primary);
+  box-shadow: 0 8px 40px var(--color-shadow-lg);
   position: relative;
 }
 
@@ -174,7 +176,7 @@ body {
   left: 10px;
   right: 10px;
   bottom: 10px;
-  border: 1px solid rgba(209, 58, 51, 0.15);
+  border: 1px solid var(--color-border-inner);
   border-radius: 12px;
   pointer-events: none;
 }
@@ -193,7 +195,7 @@ body {
 .scroll-top,
 .scroll-bottom {
   height: 24px;
-  background: linear-gradient(90deg, #8b4513, #a0522d, #8b4513);
+  background: var(--scroll-wood);
   border-radius: 4px;
   position: relative;
 }
@@ -207,7 +209,7 @@ body {
   transform: translateY(-50%);
   width: 16px;
   height: 32px;
-  background: linear-gradient(90deg, #654321, #8b4513, #654321);
+  background: var(--scroll-wood-end);
   border-radius: 3px;
 }
 
@@ -220,12 +222,12 @@ body {
   transform: translateY(-50%);
   width: 16px;
   height: 32px;
-  background: linear-gradient(90deg, #654321, #8b4513, #654321);
+  background: var(--scroll-wood-end);
   border-radius: 3px;
 }
 
 .scroll-content {
-  background: linear-gradient(180deg, #fffef7 0%, #fdf6e3 100%);
+  background: var(--scroll-paper);
   padding: 50px 60px;
   border-left: 1px solid rgba(139, 69, 19, 0.3);
   border-right: 1px solid rgba(139, 69, 19, 0.3);
@@ -233,50 +235,50 @@ body {
 }
 
 .idiom-text {
-  font-family: "ZCOOL XiaoWei", "STKaiti", "KaiTi", serif;
+  font-family: var(--font-family-calligraphy);
   font-size: 4rem;
   letter-spacing: 0.2em;
-  color: #201c16;
+  color: var(--color-text-primary);
   margin-bottom: 16px;
   text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .idiom-normal {
-  color: #3c342b;
+  color: var(--color-text-secondary);
 }
 
 .idiom-highlight {
-  color: #d13a33;
+  color: var(--idiom-highlight-color);
   position: relative;
-  text-shadow: 0 0 20px rgba(209, 58, 51, 0.4);
+  text-shadow: var(--idiom-highlight-glow);
   animation: pulseGlow 2s ease-in-out infinite;
 }
 
 @keyframes pulseGlow {
-  0%, 100% { text-shadow: 0 0 10px rgba(209, 58, 51, 0.3); }
-  50% { text-shadow: 0 0 25px rgba(209, 58, 51, 0.6); }
+  0%, 100% { text-shadow: 0 0 10px var(--color-accent-glow); }
+  50% { text-shadow: 0 0 25px var(--color-accent-glow); }
 }
 
 .hint-text {
-  color: #7d6f56;
+  color: var(--color-text-muted);
   font-size: 1rem;
 }
 
 .hint-char {
-  color: #d13a33;
+  color: var(--color-accent-primary);
   font-weight: 600;
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
   font-size: 1.1em;
 }
 
 .answered-by {
   margin-top: 16px;
-  color: #978b70;
+  color: var(--color-text-faint);
   font-size: 0.9rem;
 }
 
 .answered-name {
-  color: #c79a23;
+  color: var(--color-gold-secondary);
   font-weight: 600;
 }
 
@@ -307,30 +309,30 @@ body {
   width: 300px;
   padding: 14px 20px;
   font-size: 1.3rem;
-  font-family: "ZCOOL XiaoWei", "STKaiti", "KaiTi", serif;
+  font-family: var(--font-family-calligraphy);
   letter-spacing: 0.2em;
   text-align: center;
-  border: 2px solid rgba(212, 175, 55, 0.4);
+  border: 2px solid var(--color-border-primary);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.9);
-  color: #3c342b;
+  background: var(--color-bg-input);
+  color: var(--color-text-primary);
   outline: none;
   transition: all 0.3s ease;
 }
 
 .idiom-input:focus {
-  border-color: #d4af37;
-  box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.2);
+  border-color: var(--color-border-accent);
+  box-shadow: 0 0 0 4px var(--color-gold-soft);
 }
 
 .idiom-input::placeholder {
-  color: #b5ac97;
+  color: var(--color-text-disabled);
   letter-spacing: 0.1em;
 }
 
 .idiom-input:disabled {
-  background: #f5f0e6;
-  color: #b5ac97;
+  background: var(--color-bg-disabled);
+  color: var(--color-text-disabled);
   cursor: not-allowed;
 }
 
@@ -339,20 +341,20 @@ body {
   align-items: center;
   gap: 8px;
   padding: 14px 28px;
-  background: linear-gradient(135deg, #d13a33 0%, #922824 100%);
+  background: linear-gradient(135deg, var(--color-accent-primary) 0%, var(--color-accent-secondary) 100%);
   color: white;
   border: none;
   border-radius: 8px;
-  font-family: "Noto Serif SC", serif;
+  font-family: var(--font-family-base);
   font-size: 1.05rem;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 15px rgba(209, 58, 51, 0.35);
+  box-shadow: 0 4px 15px var(--color-shadow-accent);
 }
 
 .submit-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(209, 58, 51, 0.45);
+  box-shadow: 0 6px 20px var(--color-shadow-accent);
 }
 
 .submit-btn:active:not(:disabled) {
@@ -360,14 +362,14 @@ body {
 }
 
 .submit-btn:disabled {
-  background: #b5ac97;
+  background: var(--color-text-disabled);
   box-shadow: none;
   cursor: not-allowed;
 }
 
 .error-message {
   margin-top: 12px;
-  color: #d13a33;
+  color: var(--color-accent-primary);
   font-size: 0.9rem;
   animation: fadeIn 0.3s ease;
 }
@@ -379,20 +381,26 @@ body {
 
 .join-hint {
   margin-top: 12px;
-  color: #c79a23;
+  color: var(--color-gold-secondary);
+  font-size: 0.9rem;
+}
+
+.spectator-join-hint {
+  margin-top: 12px;
+  color: var(--color-spectator-color);
   font-size: 0.9rem;
 }
 
 .item-shop {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid rgba(212, 175, 55, 0.2);
+  border-top: 1px solid var(--color-border-secondary);
 }
 
 .item-shop-label {
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
   font-size: 0.85rem;
-  color: #7d6f56;
+  color: var(--color-text-muted);
   margin-bottom: 10px;
   text-align: center;
 }
@@ -409,8 +417,8 @@ body {
   align-items: center;
   gap: 4px;
   padding: 10px 14px;
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.08), rgba(212, 175, 55, 0.02));
-  border: 1px solid rgba(212, 175, 55, 0.35);
+  background: var(--item-btn-bg);
+  border: 1px solid var(--color-border-primary);
   border-radius: 10px;
   cursor: pointer;
   transition: all 0.25s ease;
@@ -426,14 +434,14 @@ body {
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.5), transparent);
+  background: var(--item-btn-top-line);
 }
 
 .item-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(212, 175, 55, 0.08));
-  border-color: rgba(212, 175, 55, 0.6);
+  background: var(--item-btn-hover-bg);
+  border-color: var(--color-border-accent);
   transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(212, 175, 55, 0.2);
+  box-shadow: 0 4px 15px var(--color-shadow-gold);
 }
 
 .item-btn:active:not(:disabled) {
@@ -446,16 +454,16 @@ body {
 }
 
 .item-icon {
-  color: #d4af37;
+  color: var(--color-gold-primary);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .item-name {
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
   font-size: 0.8rem;
-  color: #524738;
+  color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
@@ -464,7 +472,7 @@ body {
   align-items: center;
   gap: 3px;
   font-size: 0.72rem;
-  color: #c79a23;
+  color: var(--color-gold-secondary);
   font-weight: 600;
 }
 
@@ -478,7 +486,7 @@ body {
 }
 
 .hint-suggestions-label {
-  color: #7d6f56;
+  color: var(--color-text-muted);
   font-size: 0.85rem;
   display: block;
   margin-bottom: 8px;
@@ -493,45 +501,45 @@ body {
 
 .hint-suggestion-btn {
   padding: 6px 16px;
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.12), rgba(212, 175, 55, 0.04));
-  border: 1px solid rgba(212, 175, 55, 0.4);
+  background: var(--item-btn-bg);
+  border: 1px solid var(--color-border-primary);
   border-radius: 6px;
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
   font-size: 1rem;
-  color: #524738;
+  color: var(--color-text-secondary);
   cursor: pointer;
   transition: all 0.2s ease;
   letter-spacing: 0.1em;
 }
 
 .hint-suggestion-btn:hover {
-  background: linear-gradient(135deg, rgba(212, 175, 55, 0.25), rgba(212, 175, 55, 0.1));
-  border-color: #d4af37;
-  color: #922824;
+  background: var(--item-btn-hover-bg);
+  border-color: var(--color-border-accent);
+  color: var(--color-accent-secondary);
   transform: translateY(-1px);
 }
 
 .hint-eliminated {
   margin-top: 10px;
-  color: #d13a33;
+  color: var(--color-accent-primary);
   font-size: 0.9rem;
   animation: fadeIn 0.3s ease;
 }
 
 .eliminated-text {
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
   font-weight: 600;
 }
 
 .hint-autofill {
   margin-top: 10px;
-  color: #42957d;
+  color: var(--color-success);
   font-size: 0.9rem;
   animation: fadeIn 0.3s ease;
 }
 
 .autofill-text {
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
   font-weight: 600;
 }
 
@@ -539,11 +547,11 @@ body {
 .player-list,
 .game-rules,
 .chat-panel {
-  background: linear-gradient(180deg, #fffdf8 0%, #faf5eb 100%);
+  background: var(--color-bg-card);
   border-radius: 12px;
   padding: 20px;
-  border: 1px solid rgba(212, 175, 55, 0.25);
-  box-shadow: 0 4px 20px rgba(32, 28, 22, 0.08);
+  border: 1px solid var(--color-border-primary);
+  box-shadow: 0 4px 20px var(--color-shadow);
 }
 
 .leaderboard-header,
@@ -554,28 +562,28 @@ body {
   gap: 8px;
   margin-bottom: 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+  border-bottom: 1px solid var(--color-border-secondary);
 }
 
 .leaderboard-header h3,
 .player-list-header h3,
 .chat-header h3 {
   margin: 0;
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
   font-size: 1.15rem;
-  color: #922824;
+  color: var(--color-accent-secondary);
   font-weight: 500;
 }
 
 .header-icon {
-  color: #d4af37;
+  color: var(--color-gold-primary);
 }
 
 .player-count,
 .chat-count {
   margin-left: auto;
   background: rgba(209, 58, 51, 0.1);
-  color: #d13a33;
+  color: var(--color-accent-primary);
   padding: 2px 10px;
   border-radius: 12px;
   font-size: 0.8rem;
@@ -598,16 +606,16 @@ body {
 }
 
 .player-item:hover {
-  background: rgba(212, 175, 55, 0.1);
+  background: var(--color-gold-soft);
 }
 
 .player-item.is-me {
-  background: rgba(212, 175, 55, 0.15);
-  border: 1px solid rgba(212, 175, 55, 0.4);
+  background: var(--color-gold-soft);
+  border: 1px solid var(--color-border-primary);
 }
 
-.player-item.rank-1 .rank-icon { color: #d4af37; }
-.player-item.rank-2 .rank-icon { color: #b5ac97; }
+.player-item.rank-1 .rank-icon { color: var(--color-gold-primary); }
+.player-item.rank-2 .rank-icon { color: var(--color-text-disabled); }
 .player-item.rank-3 .rank-icon { color: #cd7f32; }
 
 .player-item.offline {
@@ -621,9 +629,9 @@ body {
 }
 
 .rank-number {
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
   font-weight: 600;
-  color: #7d6f56;
+  color: var(--color-text-muted);
 }
 
 .player-col {
@@ -633,7 +641,7 @@ body {
 
 .player-name {
   font-size: 0.95rem;
-  color: #3c342b;
+  color: var(--color-text-primary);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -642,7 +650,7 @@ body {
 .me-tag,
 .me-badge {
   font-size: 0.7rem;
-  background: linear-gradient(135deg, #d13a33, #922824);
+  background: var(--me-tag-bg);
   color: white;
   padding: 1px 6px;
   border-radius: 4px;
@@ -656,22 +664,22 @@ body {
 }
 
 .score-value {
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
   font-size: 1.2rem;
   font-weight: 600;
-  color: #c79a23;
+  color: var(--color-gold-secondary);
 }
 
 .score-unit {
   font-size: 0.75rem;
-  color: #978b70;
+  color: var(--color-text-faint);
 }
 
 .empty-leaderboard,
 .empty-players,
 .empty-chat {
   text-align: center;
-  color: #b5ac97;
+  color: var(--color-text-disabled);
   padding: 20px;
   font-size: 0.9rem;
 }
@@ -698,7 +706,7 @@ body {
 }
 
 .player-row.is-me {
-  background: rgba(212, 175, 55, 0.1);
+  background: var(--color-gold-soft);
 }
 
 .player-row.offline {
@@ -714,13 +722,13 @@ body {
 .avatar-initials {
   width: 36px;
   height: 36px;
-  background: linear-gradient(135deg, #d4af37, #c79a23);
+  background: var(--avatar-gradient);
   color: white;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
   font-size: 1rem;
 }
 
@@ -728,7 +736,7 @@ body {
   position: absolute;
   bottom: 0;
   right: 0;
-  color: #42957d;
+  color: var(--color-success);
 }
 
 .player-info {
@@ -739,17 +747,17 @@ body {
 
 .player-info .player-name {
   font-size: 0.9rem;
-  color: #3c342b;
+  color: var(--color-text-primary);
 }
 
 .player-score {
   font-size: 0.8rem;
-  color: #978b70;
+  color: var(--color-text-faint);
 }
 
 .player-divider {
   font-size: 0.75rem;
-  color: #b5ac97;
+  color: var(--color-text-disabled);
   padding: 8px 0 4px;
   border-top: 1px dashed rgba(181, 172, 151, 0.3);
   margin-top: 4px;
@@ -761,9 +769,9 @@ body {
 
 .chain-label {
   font-size: 0.85rem;
-  color: #7d6f56;
+  color: var(--color-text-muted);
   margin-bottom: 10px;
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
 }
 
 .idiom-chain {
@@ -780,12 +788,12 @@ body {
 }
 
 .idiom-chain::-webkit-scrollbar-track {
-  background: rgba(212, 175, 55, 0.1);
+  background: var(--scroll-bar-bg);
   border-radius: 3px;
 }
 
 .idiom-chain::-webkit-scrollbar-thumb {
-  background: rgba(212, 175, 55, 0.4);
+  background: var(--scroll-bar-thumb);
   border-radius: 3px;
 }
 
@@ -799,33 +807,33 @@ body {
 .chain-item {
   padding: 6px 14px;
   background: rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(212, 175, 55, 0.3);
+  border: 1px solid var(--color-border-primary);
   border-radius: 6px;
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
   font-size: 0.95rem;
-  color: #524738;
+  color: var(--color-text-secondary);
   white-space: nowrap;
   transition: all 0.3s ease;
 }
 
 .chain-item.current {
   background: linear-gradient(135deg, rgba(209, 58, 51, 0.1), rgba(212, 175, 55, 0.1));
-  border-color: #d13a33;
-  color: #d13a33;
+  border-color: var(--color-accent-primary);
+  color: var(--color-accent-primary);
   font-weight: 600;
 }
 
 .chain-arrow {
-  color: #d4af37;
+  color: var(--color-gold-primary);
   flex-shrink: 0;
 }
 
 .chat-section {
-  background: linear-gradient(180deg, #fffdf8 0%, #faf5eb 100%);
+  background: var(--color-bg-card);
   border-radius: 12px;
   padding: 20px;
-  border: 1px solid rgba(212, 175, 55, 0.25);
-  box-shadow: 0 4px 20px rgba(32, 28, 22, 0.08);
+  border: 1px solid var(--color-border-primary);
+  box-shadow: 0 4px 20px var(--color-shadow);
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -862,12 +870,12 @@ body {
 }
 
 .chat-messages::-webkit-scrollbar-track {
-  background: rgba(212, 175, 55, 0.1);
+  background: var(--scroll-bar-bg);
   border-radius: 3px;
 }
 
 .chat-messages::-webkit-scrollbar-thumb {
-  background: rgba(212, 175, 55, 0.4);
+  background: var(--scroll-bar-thumb);
   border-radius: 3px;
 }
 
@@ -878,19 +886,19 @@ body {
 }
 
 .chat-message.system {
-  color: #c79a23;
+  color: var(--color-gold-secondary);
   text-align: center;
   font-size: 0.85rem;
   font-style: italic;
 }
 
 .chat-message.player {
-  color: #524738;
+  color: var(--color-text-secondary);
 }
 
 .chat-sender {
   font-weight: 600;
-  color: #922824;
+  color: var(--color-accent-secondary);
 }
 
 .chat-input-wrapper {
@@ -898,29 +906,29 @@ body {
   gap: 8px;
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid rgba(212, 175, 55, 0.2);
+  border-top: 1px solid var(--color-border-secondary);
 }
 
 .chat-input {
   flex: 1;
   padding: 8px 12px;
-  border: 1px solid rgba(212, 175, 55, 0.3);
+  border: 1px solid var(--color-border-primary);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.8);
+  background: var(--color-bg-input);
   font-size: 0.9rem;
-  font-family: "Noto Serif SC", serif;
-  color: #3c342b;
+  font-family: var(--font-family-base);
+  color: var(--color-text-primary);
   outline: none;
   transition: all 0.2s ease;
 }
 
 .chat-input:focus {
-  border-color: #d4af37;
-  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.15);
+  border-color: var(--color-border-accent);
+  box-shadow: 0 0 0 3px var(--color-gold-soft);
 }
 
 .chat-input:disabled {
-  background: #f5f0e6;
+  background: var(--color-bg-disabled);
   cursor: not-allowed;
 }
 
@@ -930,7 +938,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #d13a33, #922824);
+  background: linear-gradient(135deg, var(--color-accent-primary), var(--color-accent-secondary));
   color: white;
   border: none;
   border-radius: 6px;
@@ -940,19 +948,19 @@ body {
 
 .chat-send-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 3px 10px rgba(209, 58, 51, 0.3);
+  box-shadow: 0 3px 10px var(--color-shadow-accent);
 }
 
 .chat-send-btn:disabled {
-  background: #b5ac97;
+  background: var(--color-text-disabled);
   cursor: not-allowed;
 }
 
 .game-rules h3 {
   margin: 0 0 12px;
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
   font-size: 1.1rem;
-  color: #922824;
+  color: var(--color-accent-secondary);
   font-weight: 500;
 }
 
@@ -960,7 +968,7 @@ body {
   margin: 0;
   padding-left: 20px;
   font-size: 0.85rem;
-  color: #7d6f56;
+  color: var(--color-text-muted);
   line-height: 2;
 }
 
@@ -972,7 +980,7 @@ body {
   content: '◆';
   position: absolute;
   left: -16px;
-  color: #d4af37;
+  color: var(--color-gold-primary);
   font-size: 0.6rem;
   top: 2px;
 }
@@ -983,7 +991,7 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(32, 28, 22, 0.6);
+  background: var(--modal-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -993,14 +1001,14 @@ body {
 }
 
 .modal-content {
-  background: linear-gradient(180deg, #fffdf8 0%, #faf5eb 100%);
+  background: var(--color-bg-card);
   border-radius: 16px;
   padding: 32px;
   width: 90%;
   max-width: 400px;
   position: relative;
-  box-shadow: 0 20px 60px rgba(32, 28, 22, 0.3);
-  border: 1px solid rgba(212, 175, 55, 0.3);
+  box-shadow: 0 20px 60px var(--color-shadow-lg);
+  border: 1px solid var(--color-border-primary);
   animation: slideUp 0.4s ease;
 }
 
@@ -1021,7 +1029,7 @@ body {
   right: 16px;
   background: none;
   border: none;
-  color: #978b70;
+  color: var(--color-text-faint);
   cursor: pointer;
   padding: 4px;
   border-radius: 4px;
@@ -1029,8 +1037,8 @@ body {
 }
 
 .modal-close:hover {
-  background: rgba(209, 58, 51, 0.1);
-  color: #d13a33;
+  background: var(--color-gold-soft);
+  color: var(--color-accent-primary);
 }
 
 .modal-header {
@@ -1040,15 +1048,15 @@ body {
 
 .modal-header h2 {
   margin: 0 0 8px;
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
   font-size: 1.5rem;
-  color: #922824;
+  color: var(--color-accent-secondary);
   font-weight: 500;
 }
 
 .modal-header p {
   margin: 0;
-  color: #7d6f56;
+  color: var(--color-text-muted);
   font-size: 0.95rem;
 }
 
@@ -1059,7 +1067,7 @@ body {
 .input-group label {
   display: block;
   margin-bottom: 8px;
-  color: #524738;
+  color: var(--color-text-secondary);
   font-size: 0.9rem;
   font-weight: 500;
 }
@@ -1068,11 +1076,11 @@ body {
   width: 100%;
   padding: 12px 16px;
   font-size: 1.1rem;
-  font-family: "ZCOOL XiaoWei", serif;
-  border: 2px solid rgba(212, 175, 55, 0.3);
+  font-family: var(--font-family-calligraphy);
+  border: 2px solid var(--color-border-primary);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.9);
-  color: #3c342b;
+  background: var(--color-bg-input);
+  color: var(--color-text-primary);
   outline: none;
   transition: all 0.3s ease;
   text-align: center;
@@ -1080,13 +1088,13 @@ body {
 }
 
 .join-input:focus {
-  border-color: #d4af37;
-  box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.2);
+  border-color: var(--color-border-accent);
+  box-shadow: 0 0 0 4px var(--color-gold-soft);
 }
 
 .input-error {
   margin-top: 8px;
-  color: #d13a33;
+  color: var(--color-accent-primary);
   font-size: 0.85rem;
 }
 
@@ -1097,20 +1105,20 @@ body {
   justify-content: center;
   gap: 8px;
   padding: 14px 24px;
-  background: linear-gradient(135deg, #d13a33 0%, #922824 100%);
+  background: linear-gradient(135deg, var(--color-accent-primary) 0%, var(--color-accent-secondary) 100%);
   color: white;
   border: none;
   border-radius: 8px;
-  font-family: "Noto Serif SC", serif;
+  font-family: var(--font-family-base);
   font-size: 1.05rem;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 15px rgba(209, 58, 51, 0.35);
+  box-shadow: 0 4px 15px var(--color-shadow-accent);
 }
 
 .join-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(209, 58, 51, 0.45);
+  box-shadow: 0 6px 20px var(--color-shadow-accent);
 }
 
 .join-btn:active {
@@ -1159,11 +1167,11 @@ body {
 .score-text {
   display: flex;
   align-items: baseline;
-  color: #d4af37;
+  color: var(--color-gold-primary);
   text-shadow: 
     0 0 20px rgba(212, 175, 55, 0.6),
     0 0 40px rgba(212, 175, 55, 0.4);
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
 }
 
 .plus {
@@ -1182,7 +1190,7 @@ body {
 }
 
 .sparkle-icon {
-  color: #d4af37;
+  color: var(--color-gold-primary);
   animation: float 1.5s ease-in-out infinite;
 }
 
@@ -1202,14 +1210,27 @@ body {
 .game-footer {
   text-align: center;
   padding: 20px;
-  color: #978b70;
+  color: var(--color-text-faint);
   font-size: 0.85rem;
   margin-top: auto;
 }
 
 .game-footer p {
   margin: 0;
-  font-family: "ZCOOL XiaoWei", serif;
+  font-family: var(--font-family-calligraphy);
+}
+
+.spectator-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  background: var(--spectator-bg);
+  border: 1px solid var(--spectator-border);
+  border-radius: 10px;
+  color: var(--spectator-color);
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 @media (max-width: 1024px) {
@@ -1300,5 +1321,10 @@ body {
   .player-list,
   .game-rules {
     min-width: auto;
+  }
+
+  .header-right {
+    flex-wrap: wrap;
+    justify-content: center;
   }
 }
