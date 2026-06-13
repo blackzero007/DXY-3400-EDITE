@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useGameSocket } from '../hooks/useGameSocket';
 import { useGameStore } from '../store/useGameStore';
 import { useCollectionStore } from '../store/useCollectionStore';
@@ -19,9 +20,11 @@ import {
   Zap,
   ChevronRight,
   BookOpen,
+  Video,
 } from 'lucide-react';
 
 export function RoomLobby() {
+  const navigate = useNavigate();
   const { rooms, createRoom, joinRoom, getRoomList, isConnected, getDailyChallengeInfo, dailyChallengeInfo } = useGameSocket();
   const { setView } = useGameStore();
   const collectionCount = useCollectionStore(s => s.getCollectedCount());
@@ -122,6 +125,23 @@ export function RoomLobby() {
         </div>
         <div className="collection-entry-right">
           <ChevronRight size={20} className="collection-entry-arrow" />
+        </div>
+      </div>
+
+      <div className="replay-entry" onClick={() => navigate('/replays')}>
+        <div className="replay-entry-left">
+          <div className="replay-entry-icon">
+            <Video size={28} />
+          </div>
+          <div className="replay-entry-info">
+            <h3 className="replay-entry-title">
+              对局回放
+            </h3>
+            <p className="replay-entry-desc">回顾精彩对局，重温战斗过程</p>
+          </div>
+        </div>
+        <div className="replay-entry-right">
+          <ChevronRight size={20} className="replay-entry-arrow" />
         </div>
       </div>
 
@@ -476,6 +496,83 @@ export function RoomLobby() {
         .collection-entry:hover .collection-entry-arrow {
           transform: translateX(4px);
           color: #42957d;
+        }
+        .replay-entry {
+          background: linear-gradient(135deg, rgba(138, 43, 226, 0.06) 0%, rgba(212, 175, 55, 0.10) 100%);
+          border-radius: 16px;
+          padding: 20px 24px;
+          margin-bottom: 30px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border: 2px solid rgba(138, 43, 226, 0.3);
+          cursor: pointer;
+          transition: all 0.3s ease;
+          position: relative;
+          overflow: hidden;
+        }
+        .replay-entry::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 3px;
+          background: linear-gradient(90deg, #8a2be2, #d4af37, #8a2be2);
+        }
+        .replay-entry:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 8px 25px rgba(138, 43, 226, 0.15);
+          border-color: rgba(138, 43, 226, 0.5);
+        }
+        .replay-entry-left {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+        .replay-entry-icon {
+          width: 56px;
+          height: 56px;
+          background: linear-gradient(135deg, #8a2be2, #d4af37);
+          border-radius: 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: white;
+          box-shadow: 0 4px 12px rgba(138, 43, 226, 0.3);
+        }
+        .replay-entry-info {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+        .replay-entry-title {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-family: "ZCOOL XiaoWei", serif;
+          font-size: 1.25rem;
+          color: #6a0dad;
+          margin: 0;
+          font-weight: 500;
+        }
+        .replay-entry-desc {
+          color: #7d6f56;
+          font-size: 0.9rem;
+          margin: 0;
+        }
+        .replay-entry-right {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .replay-entry-arrow {
+          color: #b5ac97;
+          transition: transform 0.2s ease;
+        }
+        .replay-entry:hover .replay-entry-arrow {
+          transform: translateX(4px);
+          color: #8a2be2;
         }
         .lobby-toolbar {
           display: flex;

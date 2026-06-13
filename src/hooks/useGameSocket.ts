@@ -308,6 +308,23 @@ function setupSocketListeners() {
     }
   });
 
+  sock.on('game_ended', (data: { endReason: string; replayId: string | null; finalPlayers: Player[]; chain: string[] }) => {
+    console.log('Game ended:', data);
+    if (data.replayId && typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('last_replay_id');
+        if (stored !== data.replayId) {
+          localStorage.setItem('last_replay_id', data.replayId);
+          setTimeout(() => {
+            if (confirm(`🎉 游戏结束！点击确定查看回放。\n结束原因：${data.endReason === 'max_rounds' ? '已达50轮上限' : '已无可用成语'}`)) {
+              window.location.href = `/replay/${data.replayId}`;
+            }
+          }, 1000);
+        }
+      } catch { /* ignore */ }
+    }
+  });
+
   sock.on('available_titles', (titles: AvailableTitle[]) => {
     useAchievementStore.getState().setAvailableTitles(titles);
     if (typeof window !== 'undefined') {

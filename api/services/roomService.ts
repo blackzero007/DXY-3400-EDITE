@@ -1,5 +1,6 @@
 import { GameService } from './gameService.js';
 import { Room, RoomInfo } from '../types/game.js';
+import { replayService } from './replayService.js';
 
 function generateRoomId(): string {
   return 'room_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
@@ -67,8 +68,12 @@ class RoomService {
       lastActivityAt: now,
     };
 
+    const gameService = new GameService(roomId);
     this.rooms.set(roomId, room);
-    this.gameServices.set(roomId, new GameService(roomId));
+    this.gameServices.set(roomId, gameService);
+
+    const recorder = replayService.createRecorder(roomId, room.name, gameService.getState().currentIdiom);
+    gameService.setReplayRecorder(recorder);
 
     console.log(`Room created: ${room.id} (${room.name}) by ${room.createdBy}`);
     return room;
@@ -86,11 +91,41 @@ class RoomService {
           this.playerToRoom.delete(p.id);
         }
       });
+
+      if (gameService.replayRecorder && gameService.getState().chain.length > 1) {
+        const replay = gameService.replayRecorder.stopRecording(
+          'manual',
+          gameService.getState().players,
+          gameService.getState().chain
+        );
+        replayService.saveReplay(replay);
+      }
     }
 
     this.rooms.delete(roomId);
     this.gameServices.delete(roomId);
     console.log(`Room destroyed: ${roomId}`);
+  }
+
+  finalizeGame(roomId: string, endReason: 'max_rounds' | 'no_idioms'): string | null {
+    const gameService = this.gameServices.get(roomId);
+    if (!gameService || !gameService.replayRecorder) return null;
+
+    const replay = gameService.replayRecorder.stopRecording(
+      endReason,
+      gameService.getState().players,
+      gameService.getState().chain
+    );
+    replayService.saveReplay(replay);
+
+    const recorder = replayService.createRecorder(
+      roomId,
+      this.rooms.get(roomId)?.name || roomId,
+      gameService.getState().currentIdiom
+    );
+    gameService.setReplayRecorder(recorder);
+
+    return replay.id;
   }
 
   getRoom(roomId: string): Room | undefined {

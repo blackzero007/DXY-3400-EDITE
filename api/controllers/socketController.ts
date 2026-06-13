@@ -2,6 +2,7 @@ import { Server as SocketIOServer, Socket } from 'socket.io';
 import { Server as HttpServer } from 'http';
 import { roomService } from '../services/roomService.js';
 import { dailyChallengeService } from '../services/dailyChallengeService.js';
+import { replayService } from '../services/replayService.js';
 import {
   checkAchievementsOnCreateRoom,
   checkAchievementsOnChat,
@@ -11,7 +12,7 @@ import {
   serializePlayerAchievements,
   type AchievementUnlockedEvent,
 } from '../services/achievementService.js';
-import type { AnswerResult, ItemType } from '../types/game.js';
+import type { ItemType } from '../types/game.js';
 import type { DailyChallengeResult } from '../types/dailyChallenge.js';
 import type { AchievementType } from '../types/achievement.js';
 
@@ -266,7 +267,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       }
 
       const { idiom } = data;
-      const result: AnswerResult = gameService.submitAnswer(socket.id, idiom);
+      const result = gameService.submitAnswer(socket.id, idiom);
 
       roomService.touchRoom(roomId);
       socket.emit('answer_result', result);
@@ -290,6 +291,32 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
           timestamp: Date.now(),
         };
         io.to(roomId).emit('chat_message', systemMessage);
+
+        if (gameService.replayRecorder) {
+          gameService.replayRecorder.recordChatMessage(systemMessage);
+        }
+
+        if (result.gameEnded && result.endReason) {
+          const replayId = roomService.finalizeGame(roomId, result.endReason);
+          const endMessage = {
+            id: (Date.now() + 1).toString(),
+            type: 'system' as const,
+            playerId: 'system',
+            nickname: '系统',
+            message:
+              result.endReason === 'max_rounds'
+                ? `🏆 游戏结束！已达 ${gameService.getState().chain.length} 轮上限`
+                : '🏆 游戏结束！已无可用成语',
+            timestamp: Date.now() + 1,
+          };
+          io.to(roomId).emit('chat_message', endMessage);
+          io.to(roomId).emit('game_ended', {
+            endReason: result.endReason,
+            replayId,
+            finalPlayers: gameService.getState().players,
+            chain: gameService.getState().chain,
+          });
+        }
       }
     });
 
@@ -346,6 +373,10 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       };
 
       io.to(roomId).emit('chat_message', chatMessage);
+
+      if (gameService.replayRecorder) {
+        gameService.replayRecorder.recordChatMessage(chatMessage);
+      }
     });
 
     socket.on('daily_challenge_info', () => {
@@ -472,6 +503,34 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
 
       const achievements = checkAchievementsOnCollection(player, data.collectedCount);
       broadcastAchievements(socket, achievements);
+    });
+
+    socket.on('get_replay_list', () => {
+      const replays = replayService.listReplays().map((r) => ({
+        id: r.id,
+        roomId: r.roomId,
+        roomName: r.roomName,
+        createdAt: r.createdAt,
+        startedAt: r.startedAt,
+        endedAt: r.endedAt,
+        duration: r.duration,
+        totalRounds: r.totalRounds,
+        finalPlayers: r.finalPlayers.map((p) => ({
+          id: p.id,
+          nickname: p.nickname,
+          score: p.score,
+        })),
+      }));
+      socket.emit('replay_list', replays);
+    });
+
+    socket.on('get_replay', (data: { replayId: string }) => {
+      const replay = replayService.getReplay(data.replayId);
+      if (replay) {
+        socket.emit('replay_data', replay);
+      } else {
+        socket.emit('replay_error', { message: '回放不存在' });
+      }
     });
 
     socket.on('disconnect', () => {

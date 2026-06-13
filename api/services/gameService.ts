@@ -5,10 +5,14 @@ import {
   checkAchievementsOnAnswer,
   checkAchievementsOnItemUse,
 } from './achievementService.js';
+import { ReplayRecorder } from './replayService.js';
+
+export const MAX_ROUNDS = 50;
 
 export class GameService {
   private state: GameState;
   public roomId: string;
+  public replayRecorder: ReplayRecorder | null = null;
 
   constructor(roomId: string) {
     this.roomId = roomId;
@@ -24,6 +28,10 @@ export class GameService {
       gameStatus: 'waiting',
       usedIdioms: new Set([startIdiom]),
     };
+  }
+
+  setReplayRecorder(recorder: ReplayRecorder): void {
+    this.replayRecorder = recorder;
   }
 
   private getStartIdiom(): string {
@@ -84,6 +92,10 @@ export class GameService {
       this.state.gameStatus = 'playing';
     }
 
+    if (this.replayRecorder) {
+      this.replayRecorder.recordPlayerJoin(player);
+    }
+
     return player;
   }
 
@@ -91,6 +103,9 @@ export class GameService {
     const player = this.state.players.find(p => p.id === playerId);
     if (player) {
       player.isOnline = false;
+      if (this.replayRecorder) {
+        this.replayRecorder.recordPlayerLeave(playerId, player.nickname);
+      }
     }
   }
 
@@ -110,29 +125,49 @@ export class GameService {
     return this.state.players.some(p => p.isOnline);
   }
 
-  submitAnswer(playerId: string, answer: string): AnswerResult {
+  submitAnswer(playerId: string, answer: string): AnswerResult & { gameEnded?: boolean; endReason?: 'max_rounds' | 'no_idioms' } {
     const player = this.state.players.find(p => p.id === playerId);
     
     if (!player) {
-      return { success: false, message: '玩家不存在，请先加入游戏' };
+      const result = { success: false, message: '玩家不存在，请先加入游戏' };
+      if (this.replayRecorder) {
+        this.replayRecorder.recordPlayerAnswer(playerId, 'unknown', answer, false, result.message);
+      }
+      return result;
     }
 
     if (!player.isOnline) {
-      return { success: false, message: '玩家已离线' };
+      const result = { success: false, message: '玩家已离线' };
+      if (this.replayRecorder) {
+        this.replayRecorder.recordPlayerAnswer(playerId, player.nickname, answer, false, result.message);
+      }
+      return result;
     }
 
     const trimmedAnswer = answer.trim();
     
     if (!trimmedAnswer) {
-      return { success: false, message: '请输入成语' };
+      const result = { success: false, message: '请输入成语' };
+      if (this.replayRecorder) {
+        this.replayRecorder.recordPlayerAnswer(playerId, player.nickname, answer, false, result.message);
+      }
+      return result;
     }
 
     if (trimmedAnswer.length !== 4) {
-      return { success: false, message: '必须是四字成语' };
+      const result = { success: false, message: '必须是四字成语' };
+      if (this.replayRecorder) {
+        this.replayRecorder.recordPlayerAnswer(playerId, player.nickname, answer, false, result.message);
+      }
+      return result;
     }
 
     if (!isValidIdiom(trimmedAnswer)) {
-      return { success: false, message: `"${trimmedAnswer}" 不是合法成语` };
+      const result = { success: false, message: `"${trimmedAnswer}" 不是合法成语` };
+      if (this.replayRecorder) {
+        this.replayRecorder.recordPlayerAnswer(playerId, player.nickname, answer, false, result.message);
+      }
+      return result;
     }
 
     const currentIdiom = this.state.currentIdiom;
@@ -141,15 +176,23 @@ export class GameService {
 
     if (lastChar !== firstChar) {
       player.consecutiveCorrect = 0;
-      return { 
+      const result = { 
         success: false, 
         message: `首字不匹配！需要以「${lastChar}」开头，你输入的是「${firstChar}」` 
       };
+      if (this.replayRecorder) {
+        this.replayRecorder.recordPlayerAnswer(playerId, player.nickname, answer, false, result.message);
+      }
+      return result;
     }
 
     if (this.state.usedIdioms.has(trimmedAnswer)) {
       player.consecutiveCorrect = 0;
-      return { success: false, message: `"${trimmedAnswer}" 已经用过了` };
+      const result = { success: false, message: `"${trimmedAnswer}" 已经用过了` };
+      if (this.replayRecorder) {
+        this.replayRecorder.recordPlayerAnswer(playerId, player.nickname, answer, false, result.message);
+      }
+      return result;
     }
 
     const scoreEarned = this.calculateScore();
@@ -173,6 +216,28 @@ export class GameService {
 
     const achievements = checkAchievementsOnAnswer(player, trimmedAnswer, 0, this.state.roundStartTime);
 
+    if (this.replayRecorder) {
+      this.replayRecorder.recordPlayerAnswer(playerId, player.nickname, trimmedAnswer, true, '答对了', scoreEarned);
+      this.replayRecorder.recordIdiomChange(trimmedAnswer, playerId, player.nickname);
+      this.replayRecorder.recordScoreUpdate(playerId, player.nickname, scoreEarned, player.score);
+    }
+
+    let gameEnded = false;
+    let endReason: 'max_rounds' | 'no_idioms' | undefined;
+
+    if (this.state.chain.length >= MAX_ROUNDS) {
+      gameEnded = true;
+      endReason = 'max_rounds';
+    } else {
+      const validNext = getValidNextIdioms(trimmedAnswer).filter(
+        (idiom) => !this.state.usedIdioms.has(idiom)
+      );
+      if (validNext.length === 0) {
+        gameEnded = true;
+        endReason = 'no_idioms';
+      }
+    }
+
     return {
       success: true,
       message: coinEarned > 0 ? `答对了！+${scoreEarned}分，+${coinEarned}金币` : `答对了！+${scoreEarned}分`,
@@ -181,6 +246,8 @@ export class GameService {
       score: scoreEarned,
       newIdiom: trimmedAnswer,
       achievements: achievements.length > 0 ? achievements : undefined,
+      gameEnded,
+      endReason,
     };
   }
 
