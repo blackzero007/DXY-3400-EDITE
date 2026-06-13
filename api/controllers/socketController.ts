@@ -295,6 +295,10 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
         broadcastAchievements(socket, result.achievements);
       }
 
+      if (!result.success) {
+        emitRoomState(roomId);
+      }
+
       if (result.success) {
         io.to(roomId).emit('answer_success', {
           ...result,
