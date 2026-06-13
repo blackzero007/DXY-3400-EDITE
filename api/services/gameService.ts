@@ -1,4 +1,4 @@
-import { GameState, Player, AnswerResult, ItemResult, ItemType, ITEM_CONFIGS } from '../types/game.js';
+import { GameState, Player, AnswerResult, ItemResult, ItemType, ITEM_CONFIGS, ScoreBreakdown } from '../types/game.js';
 import {
   isValidIdiom,
   getLastChar,
@@ -223,10 +223,20 @@ export class GameService {
       return result;
     }
 
-    const scoreEarned = this.calculateScore();
+    const answerTime = Date.now();
+    const scoreBreakdown = this.calculateScore(player.consecutiveCorrect, answerTime);
+    const scoreEarned = scoreBreakdown.totalScore;
     player.score += scoreEarned;
 
     player.consecutiveCorrect += 1;
+    if (player.consecutiveCorrect > player.stats.maxConsecutive) {
+      player.stats.maxConsecutive = player.consecutiveCorrect;
+    }
+
+    const elapsedSeconds = (answerTime - this.state.roundStartTime) / 1000;
+    if (elapsedSeconds <= 5) {
+      player.stats.speedAnswers += 1;
+    }
     const coinEarned = this.calculateCoinReward(player.consecutiveCorrect);
     if (coinEarned > 0) {
       player.coins += coinEarned;
@@ -272,6 +282,8 @@ export class GameService {
       playerId,
       playerNickname: player.nickname,
       score: scoreEarned,
+      scoreBreakdown,
+      consecutiveCorrect: player.consecutiveCorrect,
       newIdiom: trimmedAnswer,
       achievements: achievements.length > 0 ? achievements : undefined,
       gameEnded,
@@ -279,10 +291,28 @@ export class GameService {
     };
   }
 
-  private calculateScore(): number {
+  private calculateScore(currentConsecutiveCorrect: number, answerTime: number): ScoreBreakdown {
     const baseScore = 10;
-    const chainBonus = Math.floor(this.state.chain.length / 5) * 5;
-    return baseScore + chainBonus;
+
+    const comboBonus = currentConsecutiveCorrect * 2;
+
+    const elapsedMs = answerTime - this.state.roundStartTime;
+    const elapsedSeconds = elapsedMs / 1000;
+    let timeBonus = 0;
+    if (elapsedSeconds <= 3) {
+      timeBonus = 5;
+    } else if (elapsedSeconds <= 5) {
+      timeBonus = 3;
+    }
+
+    const totalScore = baseScore + comboBonus + timeBonus;
+
+    return {
+      baseScore,
+      comboBonus,
+      timeBonus,
+      totalScore,
+    };
   }
 
   private calculateCoinReward(consecutiveCorrect: number): number {

@@ -663,6 +663,40 @@ body {
   gap: 2px;
 }
 
+.combo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  background: linear-gradient(135deg, #ff6b35 0%, #d13a33 100%);
+  border-radius: 8px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: white;
+  box-shadow: 0 2px 6px rgba(209, 58, 51, 0.3);
+  animation: comboPulse 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes comboPulse {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.05); }
+}
+
+.combo-icon {
+  color: #ffe066;
+}
+
+.combo-count {
+  font-family: var(--font-family-calligraphy);
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.combo-label {
+  font-size: 0.65rem;
+  opacity: 0.9;
+}
+
 .score-value {
   font-family: var(--font-family-calligraphy);
   font-size: 1.2rem;
@@ -1195,12 +1229,96 @@ body {
 
 .score-text {
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   color: var(--color-gold-primary);
   text-shadow: 
     0 0 20px rgba(212, 175, 55, 0.6),
     0 0 40px rgba(212, 175, 55, 0.4);
   font-family: var(--font-family-calligraphy);
+}
+
+.score-breakdown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.score-total-row {
+  display: flex;
+  align-items: baseline;
+}
+
+.score-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 8px 14px;
+  border-radius: 10px;
+  backdrop-filter: blur(4px);
+  animation: detailsFadeIn 0.5s ease-out 0.3s both;
+}
+
+@keyframes detailsFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.score-detail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.95rem;
+  font-family: sans-serif;
+  color: #fff;
+  text-shadow: none;
+}
+
+.detail-icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(212, 175, 55, 0.3);
+  color: #ffd700;
+}
+
+.detail-icon-wrapper.flame {
+  background: rgba(255, 107, 53, 0.3);
+  color: #ff6b35;
+}
+
+.detail-icon-wrapper.zap {
+  background: rgba(100, 200, 255, 0.3);
+  color: #64c8ff;
+}
+
+.detail-label {
+  color: rgba(255, 255, 255, 0.85);
+  font-weight: 500;
+  min-width: 36px;
+}
+
+.detail-value {
+  color: #fff;
+  font-weight: 600;
+  margin-left: auto;
+}
+
+.score-simple {
+  display: flex;
+  align-items: baseline;
 }
 
 .plus {

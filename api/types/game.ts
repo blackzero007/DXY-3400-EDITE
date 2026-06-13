@@ -1,5 +1,12 @@
 import type { AchievementType, PlayerAchievementProgress } from './achievement.js';
 
+export interface ScoreBreakdown {
+  baseScore: number;
+  comboBonus: number;
+  timeBonus: number;
+  totalScore: number;
+}
+
 export interface Player {
   id: string;
   nickname: string;
@@ -77,6 +84,8 @@ export interface AnswerResult {
   score?: number;
   newIdiom?: string;
   achievements?: AchievementUnlockedEvent[];
+  scoreBreakdown?: ScoreBreakdown;
+  consecutiveCorrect?: number;
 }
 
 export interface ChatMessage {

@@ -243,7 +243,7 @@ function setupSocketListeners() {
     soundManager.play('answer_success');
     
     if (data.playerId === state.currentPlayerId) {
-      state.triggerScoreAnimation(data.score || 0);
+      state.triggerScoreAnimation(data.score || 0, data.scoreBreakdown ?? null);
     }
 
     const currentPlayer = data.gameState.players.find((p: Player) => p.id === state.currentPlayerId);

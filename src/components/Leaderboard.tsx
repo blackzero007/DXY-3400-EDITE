@@ -1,5 +1,5 @@
 import { useGameStore } from '../store/useGameStore';
-import { Trophy, Medal, Award } from 'lucide-react';
+import { Trophy, Medal, Award, Flame } from 'lucide-react';
 import { TitleBadge } from './TitleBadge';
 
 export function Leaderboard() {
@@ -39,6 +39,7 @@ export function Leaderboard() {
           sortedPlayers.map((player, index) => {
             const rank = index + 1;
             const isCurrentPlayer = player.id === currentPlayerId;
+            const hasCombo = player.consecutiveCorrect >= 2;
             
             return (
               <div
@@ -57,9 +58,18 @@ export function Leaderboard() {
                     {isCurrentPlayer && <span className="me-tag">我</span>}
                   </span>
                 </div>
-                <div className="score-col">
-                  <span className="score-value">{player.score}</span>
-                  <span className="score-unit">分</span>
+                <div className="score-col" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <span className="score-value">{player.score}</span>
+                    <span className="score-unit">分</span>
+                  </div>
+                  {hasCombo && (
+                    <div className="combo-badge" title={`连续答对 ${player.consecutiveCorrect} 次`}>
+                      <Flame size={12} className="combo-icon" />
+                      <span className="combo-count">{player.consecutiveCorrect}</span>
+                      <span className="combo-label">连击</span>
+                    </div>
+                  )}
                 </div>
               </div>
             );

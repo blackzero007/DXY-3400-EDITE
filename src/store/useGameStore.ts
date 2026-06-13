@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { GameState, AnswerResult, ChatMessage, Room, RoomInfo, ItemResult, IdiomPackInfo, IdiomPackListItem } from '../types/game';
+import type { GameState, AnswerResult, ChatMessage, Room, RoomInfo, ItemResult, IdiomPackInfo, IdiomPackListItem, ScoreBreakdown } from '../types/game';
 import type { DailyChallengeInfo, DailyChallengeResult, DailyChallengeFinalResult, DailyChallengeStarted } from '../types/dailyChallenge';
 import type { MuteStatusEvent, ChatWarningEvent } from '../types/report';
 
@@ -12,6 +12,7 @@ interface GameStore extends GameState {
   lastAnswerResult: AnswerResult | null;
   showScoreAnimation: boolean;
   scoreAnimationValue: number;
+  scoreAnimationBreakdown: ScoreBreakdown | null;
 
   currentRoom: Room | null;
   rooms: RoomInfo[];
@@ -45,7 +46,7 @@ interface GameStore extends GameState {
   setSpectator: (isSpectator: boolean) => void;
   addMessage: (msg: ChatMessage) => void;
   setLastAnswerResult: (result: AnswerResult | null) => void;
-  triggerScoreAnimation: (score: number) => void;
+  triggerScoreAnimation: (score: number, breakdown?: ScoreBreakdown | null) => void;
 
   setCurrentRoom: (room: Room | null) => void;
   setRooms: (rooms: RoomInfo[]) => void;
@@ -102,6 +103,7 @@ export const useGameStore = create<GameStore>((set) => ({
   lastAnswerResult: null,
   showScoreAnimation: false,
   scoreAnimationValue: 0,
+  scoreAnimationBreakdown: null,
 
   currentRoom: null,
   rooms: [],
@@ -154,9 +156,9 @@ export const useGameStore = create<GameStore>((set) => ({
 
   setLastAnswerResult: (result) => set({ lastAnswerResult: result }),
 
-  triggerScoreAnimation: (score) => {
-    set({ showScoreAnimation: true, scoreAnimationValue: score });
-    setTimeout(() => set({ showScoreAnimation: false }), 2000);
+  triggerScoreAnimation: (score, breakdown) => {
+    set({ showScoreAnimation: true, scoreAnimationValue: score, scoreAnimationBreakdown: breakdown ?? null });
+    setTimeout(() => set({ showScoreAnimation: false, scoreAnimationBreakdown: null }), 2000);
   },
 
   setCurrentRoom: (room) => set({ currentRoom: room }),
