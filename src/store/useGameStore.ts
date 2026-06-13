@@ -84,6 +84,7 @@ interface GameStore extends GameState {
 
 const initialGameState: GameState = {
   currentIdiom: '',
+  currentIdiomDetail: null,
   chain: [],
   players: [],
   roundStartTime: Date.now(),

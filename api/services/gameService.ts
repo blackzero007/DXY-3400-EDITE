@@ -6,6 +6,7 @@ import {
   getRandomIdiom,
   getValidNextIdioms,
   createIdiomContext,
+  getIdiomDetail,
   type IdiomContext,
 } from '../data/idioms.js';
 import {
@@ -43,6 +44,7 @@ export class GameService {
     const startIdiom = this.getStartIdiom();
     this.state = {
       currentIdiom: startIdiom,
+      currentIdiomDetail: getIdiomDetail(startIdiom),
       chain: [startIdiom],
       players: [],
       roundStartTime: Date.now(),
@@ -243,6 +245,7 @@ export class GameService {
     }
 
     this.state.currentIdiom = trimmedAnswer;
+    this.state.currentIdiomDetail = getIdiomDetail(trimmedAnswer);
     this.state.chain.push(trimmedAnswer);
     this.state.usedIdioms.add(trimmedAnswer);
     this.state.lastAnswerBy = playerId;
@@ -440,6 +443,7 @@ export class GameService {
   resetGame(): void {
     const startIdiom = this.getStartIdiom();
     this.state.currentIdiom = startIdiom;
+    this.state.currentIdiomDetail = getIdiomDetail(startIdiom);
     this.state.chain = [startIdiom];
     this.state.usedIdioms = new Set([startIdiom]);
     this.state.roundStartTime = Date.now();

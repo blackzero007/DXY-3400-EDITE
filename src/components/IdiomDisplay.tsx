@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useGameStore } from '../store/useGameStore';
 
 export function IdiomDisplay() {
-  const { currentIdiom, lastAnswerByNickname } = useGameStore();
+  const { currentIdiom, currentIdiomDetail, lastAnswerByNickname } = useGameStore();
 
   const { firstPart, lastChar } = useMemo(() => {
     if (!currentIdiom) return { firstPart: '', lastChar: '' };
@@ -29,6 +29,12 @@ export function IdiomDisplay() {
             <span className="idiom-normal">{firstPart}</span>
             <span className="idiom-highlight">{lastChar}</span>
           </div>
+          {currentIdiomDetail && (
+            <div className="idiom-detail">
+              <div className="idiom-pinyin">{currentIdiomDetail.pinyin}</div>
+              <div className="idiom-definition">{currentIdiomDetail.definition}</div>
+            </div>
+          )}
           <div className="hint-text">
             下一个成语请以「<span className="hint-char">{lastChar}</span>」开头
           </div>

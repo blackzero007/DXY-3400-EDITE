@@ -259,6 +259,29 @@ body {
   50% { text-shadow: 0 0 25px var(--color-accent-glow); }
 }
 
+.idiom-detail {
+  margin-bottom: 16px;
+  padding: 12px 20px;
+  background: rgba(139, 69, 19, 0.08);
+  border-radius: 8px;
+  border-left: 3px solid var(--color-accent-primary);
+  text-align: left;
+}
+
+.idiom-pinyin {
+  font-size: 1.1rem;
+  color: var(--color-accent-primary);
+  font-weight: 500;
+  margin-bottom: 6px;
+  letter-spacing: 0.05em;
+}
+
+.idiom-definition {
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+
 .hint-text {
   color: var(--color-text-muted);
   font-size: 1rem;
@@ -839,6 +862,7 @@ body {
 }
 
 .chain-item {
+  position: relative;
   padding: 6px 14px;
   background: rgba(255, 255, 255, 0.8);
   border: 1px solid var(--color-border-primary);
@@ -848,6 +872,63 @@ body {
   color: var(--color-text-secondary);
   white-space: nowrap;
   transition: all 0.3s ease;
+  cursor: help;
+}
+
+.chain-item:hover {
+  border-color: var(--color-accent-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.chain-tooltip {
+  visibility: hidden;
+  opacity: 0;
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 280px;
+  padding: 12px 16px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-primary);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  z-index: 100;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+  pointer-events: none;
+}
+
+.chain-tooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 6px;
+  border-style: solid;
+  border-color: var(--color-bg-card) transparent transparent transparent;
+}
+
+.chain-item:hover .chain-tooltip {
+  visibility: visible;
+  opacity: 1;
+}
+
+.chain-tooltip-pinyin {
+  font-size: 0.95rem;
+  color: var(--color-accent-primary);
+  font-weight: 500;
+  margin-bottom: 6px;
+  letter-spacing: 0.05em;
+}
+
+.chain-tooltip-definition {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+  white-space: normal;
+  text-align: left;
 }
 
 .chain-item.current {

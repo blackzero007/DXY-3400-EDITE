@@ -1,5 +1,13 @@
 import type { AchievementType, PlayerAchievementProgress } from './achievement.js';
 
+export interface IdiomDetail {
+  idiom: string;
+  pinyin: string;
+  definition: string;
+  origin: string;
+  example: string;
+}
+
 export interface ScoreBreakdown {
   baseScore: number;
   comboBonus: number;
@@ -66,6 +74,7 @@ export interface ItemResult {
 
 export interface GameState {
   currentIdiom: string;
+  currentIdiomDetail: IdiomDetail | null;
   chain: string[];
   players: Player[];
   roundStartTime: number;
