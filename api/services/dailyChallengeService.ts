@@ -1,4 +1,4 @@
-import { idioms, getFirstChar, getLastChar, getValidNextIdioms } from '../data/idioms.js';
+import { idioms, getFirstChar, getLastChar, getValidNextIdioms, resolveIdiom, normalizeInput } from '../data/idioms.js';
 import type {
   DailyChallengeResult,
   DailyChallengeFinalResult,
@@ -189,24 +189,25 @@ class DailyChallengeService {
 
     const elapsed = (Date.now() - session.roundStartTime) / 1000;
 
-    const trimmedAnswer = answer.trim();
+    const normalizedAnswer = normalizeInput(answer);
+    const resolvedAnswer = resolveIdiom(normalizedAnswer) || normalizedAnswer;
     const expectedIdiom = this.dailyChain[session.currentRound];
     const lastChar = getLastChar(this.dailyChain[session.currentRound - 1]);
-    const firstChar = getFirstChar(trimmedAnswer);
+    const firstChar = getFirstChar(resolvedAnswer);
 
     let isCorrect = false;
 
     if (elapsed > ROUND_TIME) {
       isCorrect = false;
-    } else if (trimmedAnswer.length !== 4) {
+    } else if (resolvedAnswer.length < 4) {
       isCorrect = false;
     } else if (firstChar !== lastChar) {
       isCorrect = false;
-    } else if (trimmedAnswer === expectedIdiom) {
+    } else if (resolvedAnswer === expectedIdiom) {
       isCorrect = true;
     } else {
       const validNext = getValidNextIdioms(this.dailyChain[session.currentRound - 1]);
-      isCorrect = validNext.includes(trimmedAnswer) && !session.chain.includes(trimmedAnswer);
+      isCorrect = validNext.includes(resolvedAnswer) && !session.chain.includes(resolvedAnswer);
     }
 
     if (isCorrect) {
@@ -214,7 +215,7 @@ class DailyChallengeService {
       const scoreEarned = BASE_SCORE + chainBonus;
       session.score += scoreEarned;
       session.correctCount += 1;
-      session.chain.push(trimmedAnswer);
+      session.chain.push(resolvedAnswer);
     } else {
       session.chain.push(expectedIdiom);
     }
@@ -240,7 +241,7 @@ class DailyChallengeService {
         success: true,
         message: isCorrect ? '答对了！挑战完成！' : '答错了！挑战完成！',
         round: session.currentRound - 1,
-        idiom: isCorrect ? trimmedAnswer : expectedIdiom,
+        idiom: isCorrect ? resolvedAnswer : expectedIdiom,
         score: session.score,
         isCorrect,
         isComplete: true,

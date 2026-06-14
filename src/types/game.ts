@@ -21,6 +21,7 @@ export interface Player {
   id: string;
   nickname: string;
   score: number;
+  historicalHighScore: number;
   isOnline: boolean;
   status: PlayerStatus;
   lastActiveAt: number;
@@ -61,9 +62,13 @@ export interface GameState {
 
 import type { AchievementUnlockedEvent } from './achievement';
 
+export type AnswerErrorType = 'not_idiom' | 'first_char_mismatch' | 'already_used';
+
 export interface AnswerResult {
   success: boolean;
   message: string;
+  errorType?: AnswerErrorType;
+  suggestion?: string;
   playerId?: string;
   playerNickname?: string;
   score?: number;

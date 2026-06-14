@@ -1077,3 +1077,11 @@ for (const d of details) {
 export function getIdiomDetail(idiom: string): IdiomDetail | null {
   return detailMap.get(idiom) ?? null;
 }
+
+export function getIdiomDetailSafe(idiom: string): IdiomDetail | null {
+  try {
+    return detailMap.get(idiom) ?? null;
+  } catch {
+    return null;
+  }
+}

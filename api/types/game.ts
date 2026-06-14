@@ -21,6 +21,7 @@ export interface Player {
   id: string;
   nickname: string;
   score: number;
+  historicalHighScore: number;
   isOnline: boolean;
   status: PlayerStatus;
   lastActiveAt: number;
@@ -90,9 +91,13 @@ export interface GameState {
   usedIdioms: Set<string>;
 }
 
+export type AnswerErrorType = 'not_idiom' | 'first_char_mismatch' | 'already_used';
+
 export interface AnswerResult {
   success: boolean;
   message: string;
+  errorType?: AnswerErrorType;
+  suggestion?: string;
   playerId?: string;
   playerNickname?: string;
   score?: number;

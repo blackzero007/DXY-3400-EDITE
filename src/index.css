@@ -316,6 +316,7 @@ body {
   justify-content: center;
   align-items: center;
   transition: all 0.3s ease;
+  position: relative;
 }
 
 .input-container.has-error {
@@ -395,6 +396,114 @@ body {
   color: var(--color-accent-primary);
   font-size: 0.9rem;
   animation: fadeIn 0.3s ease;
+}
+
+.error-message {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.error-message .error-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.error-message .error-icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.error-message .error-text {
+  flex: 1;
+  line-height: 1.4;
+}
+
+.error-message .error-suggestion {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(239, 68, 68, 0.15);
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+  padding-left: 28px;
+}
+
+.error-type-not_idiom {
+  border-left: 4px solid #f59e0b;
+}
+
+.error-type-first_char_mismatch {
+  border-left: 4px solid #3b82f6;
+}
+
+.error-type-already_used {
+  border-left: 4px solid #8b5cf6;
+}
+
+.autocomplete-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 90px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  z-index: 100;
+  overflow: hidden;
+  max-height: 280px;
+  overflow-y: auto;
+  animation: fadeIn 0.15s ease-out;
+}
+
+.autocomplete-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  font-size: 1rem;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease;
+  font-family: inherit;
+}
+
+.autocomplete-item:last-child {
+  border-bottom: none;
+}
+
+.autocomplete-item:hover,
+.autocomplete-item.selected {
+  background: var(--color-interactive-hover);
+}
+
+.autocomplete-item.selected {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.12), rgba(139, 92, 246, 0.08));
+}
+
+.autocomplete-first-char {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, var(--color-accent-primary), var(--color-accent-secondary));
+  color: white;
+  border-radius: 6px;
+  font-weight: 600;
+  margin-right: 10px;
+  font-size: 0.95rem;
+}
+
+.autocomplete-rest {
+  color: var(--color-text-secondary);
+  letter-spacing: 2px;
 }
 
 @keyframes fadeIn {
@@ -713,6 +822,99 @@ body {
   font-family: var(--font-family-calligraphy);
   font-size: 0.8rem;
   line-height: 1;
+}
+
+.leaderboard-columns {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  gap: 8px;
+}
+
+.col-rank {
+  width: 30px;
+  text-align: center;
+}
+
+.col-player {
+  flex: 1;
+  text-align: left;
+}
+
+.col-high-score {
+  width: 60px;
+  text-align: right;
+}
+
+.col-score {
+  width: 60px;
+  text-align: right;
+}
+
+.crown-icon {
+  color: var(--color-gold-primary);
+  animation: crownBounce 1s ease-in-out infinite;
+}
+
+@keyframes crownBounce {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  50% { transform: translateY(-2px) rotate(5deg); }
+}
+
+.high-score-col {
+  width: 60px;
+  text-align: right;
+}
+
+.high-score-value {
+  font-family: var(--font-family-calligraphy);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-gold-primary);
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-secondary);
+}
+
+.pagination-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border-primary);
+  border-radius: 8px;
+  background: var(--color-bg-card);
+  color: var(--color-text-primary);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background: var(--color-gold-soft);
+  border-color: var(--color-accent-primary);
+}
+
+.pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination-info {
+  font-family: var(--font-family-calligraphy);
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  font-weight: 600;
 }
 
 .combo-label {

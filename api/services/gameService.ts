@@ -7,6 +7,7 @@ import {
   getValidNextIdioms,
   createIdiomContext,
   getIdiomDetail,
+  validateAnswer,
   type IdiomContext,
 } from '../data/idioms.js';
 import {
@@ -153,6 +154,7 @@ export class GameService {
       id: playerId,
       nickname,
       score: 0,
+      historicalHighScore: 0,
       isOnline: true,
       status: 'online',
       lastActiveAt: now,
@@ -249,61 +251,46 @@ export class GameService {
     this.touchPlayer(playerId);
     player.status = 'online';
 
-    const trimmedAnswer = answer.trim();
-    
-    if (!trimmedAnswer) {
-      const result = { success: false, message: '请输入成语' };
-      if (this.replayRecorder) {
-        this.replayRecorder.recordPlayerAnswer(playerId, player.nickname, answer, false, result.message);
+    const validation = validateAnswer(answer, this.state.currentIdiom, this.state.usedIdioms, this.idiomCtx);
+
+    if (!validation.valid) {
+      let message = '';
+      if (validation.errorType === 'not_idiom') {
+        message = validation.resolvedIdiom
+          ? `"${validation.resolvedIdiom}" 不是合法成语`
+          : `"${answer.trim()}" 不是合法成语`;
+      } else if (validation.errorType === 'first_char_mismatch') {
+        const displayIdiom = validation.resolvedIdiom || answer.trim();
+        const actualFirst = validation.resolvedIdiom ? getFirstChar(validation.resolvedIdiom) : '?';
+        message = `首字不匹配！需要以「${validation.expectedFirstChar}」开头，你输入的「${displayIdiom}」以「${actualFirst}」开头`;
+      } else if (validation.errorType === 'already_used') {
+        message = `"${validation.resolvedIdiom || answer.trim()}" 已经用过了`;
       }
-      return result;
-    }
 
-    if (trimmedAnswer.length !== 4) {
-      const result = { success: false, message: '必须是四字成语' };
-      if (this.replayRecorder) {
-        this.replayRecorder.recordPlayerAnswer(playerId, player.nickname, answer, false, result.message);
-      }
-      return result;
-    }
-
-    if (!isValidIdiom(trimmedAnswer, this.idiomCtx)) {
-      const result = { success: false, message: `"${trimmedAnswer}" 不是合法成语` };
-      if (this.replayRecorder) {
-        this.replayRecorder.recordPlayerAnswer(playerId, player.nickname, answer, false, result.message);
-      }
-      return result;
-    }
-
-    const currentIdiom = this.state.currentIdiom;
-    const lastChar = getLastChar(currentIdiom);
-    const firstChar = getFirstChar(trimmedAnswer);
-
-    if (lastChar !== firstChar) {
-      player.consecutiveCorrect = 0;
-      const result = { 
-        success: false, 
-        message: `首字不匹配！需要以「${lastChar}」开头，你输入的是「${firstChar}」` 
+      const result: AnswerResult = {
+        success: false,
+        message,
+        errorType: validation.errorType,
+        suggestion: validation.suggestion,
       };
       if (this.replayRecorder) {
-        this.replayRecorder.recordPlayerAnswer(playerId, player.nickname, answer, false, result.message);
+        this.replayRecorder.recordPlayerAnswer(playerId, player.nickname, answer, false, message);
+      }
+      if (validation.errorType === 'first_char_mismatch' || validation.errorType === 'already_used') {
+        player.consecutiveCorrect = 0;
       }
       return result;
     }
 
-    if (this.state.usedIdioms.has(trimmedAnswer)) {
-      player.consecutiveCorrect = 0;
-      const result = { success: false, message: `"${trimmedAnswer}" 已经用过了` };
-      if (this.replayRecorder) {
-        this.replayRecorder.recordPlayerAnswer(playerId, player.nickname, answer, false, result.message);
-      }
-      return result;
-    }
+    const trimmedAnswer = validation.resolvedIdiom!;
 
     const answerTime = Date.now();
     const scoreBreakdown = this.calculateScore(player.consecutiveCorrect, answerTime);
     const scoreEarned = scoreBreakdown.totalScore;
     player.score += scoreEarned;
+    if (player.score > player.historicalHighScore) {
+      player.historicalHighScore = player.score;
+    }
 
     player.consecutiveCorrect += 1;
     if (player.consecutiveCorrect > player.stats.maxConsecutive) {
@@ -542,6 +529,33 @@ export class GameService {
 
   getOnlinePlayers(): Player[] {
     return this.state.players.filter(p => p.isOnline);
+  }
+
+  getLeaderboard(page: number = 1, pageSize: number = 10): {
+    players: Player[];
+    totalPages: number;
+    totalPlayers: number;
+    currentPage: number;
+    pageSize: number;
+  } {
+    const filteredPlayers = [...this.state.players]
+      .filter(p => (p.isOnline || p.score > 0) && !p.isSpectator)
+      .sort((a, b) => b.score - a.score);
+
+    const totalPlayers = filteredPlayers.length;
+    const totalPages = Math.ceil(totalPlayers / pageSize);
+    const currentPage = Math.max(1, Math.min(page, totalPages || 1));
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    const players = filteredPlayers.slice(startIndex, endIndex);
+
+    return {
+      players,
+      totalPages,
+      totalPlayers,
+      currentPage,
+      pageSize,
+    };
   }
 
   destroy(): void {

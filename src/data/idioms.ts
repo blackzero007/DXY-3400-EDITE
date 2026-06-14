@@ -1,6 +1,6 @@
-import { IdiomDetail, getIdiomDetail } from './idiomDetails';
+import { IdiomDetail, getIdiomDetail, getIdiomDetailSafe } from './idiomDetails';
 
-export { getIdiomDetail };
+export { getIdiomDetail, getIdiomDetailSafe };
 export type { IdiomDetail };
 
 export const idioms: string[] = [
@@ -244,32 +244,288 @@ export const idioms: string[] = [
   "善始善终", "终南捷径", "径情直遂", "遂心如意", "意气风发"
 ];
 
+const TRADITIONAL_TO_SIMPLIFIED: Record<string, string> = {
+  '萬': '万', '億': '亿', '數': '数', '學': '学', '覺': '觉',
+  '語': '语', '讀': '读', '話': '话', '識': '识', '議': '议',
+  '論': '论', '計': '计', '記': '记', '許': '许', '設': '设',
+  '訪': '访', '產': '产', '親': '亲', '觀': '观', '規': '规',
+  '視': '视', '發': '发', '變': '变', '後': '后', '復': '复',
+  '對': '对', '導': '导', '將': '将', '幾': '几', '應': '应',
+  '懷': '怀', '態': '态', '愛': '爱', '樂': '乐', '舉': '举',
+  '興': '兴', '舊': '旧', '書': '书', '畫': '画', '盡': '尽',
+  '與': '与', '開': '开', '長': '长', '關': '关', '閉': '闭',
+  '間': '间', '聞': '闻', '閱': '阅', '陽': '阳', '陰': '阴',
+  '隊': '队', '階': '阶', '際': '际', '隨': '随', '險': '险',
+  '顧': '顾', '飛': '飞', '飲': '饮', '飯': '饭', '養': '养',
+  '風': '风', '馬': '马', '魚': '鱼', '鳥': '鸟', '龍': '龙',
+  '鳳': '凤', '龜': '龟', '點': '点', '黨': '党', '裏': '里',
+  '裝': '装', '補': '补', '製': '制', '動': '动', '勞': '劳',
+  '勝': '胜', '勢': '势', '勵': '励', '務': '务', '勸': '劝',
+  '辦': '办', '圓': '圆', '園': '园', '團': '团', '圖': '图',
+  '圍': '围', '國': '国', '堅': '坚', '場': '场', '報': '报',
+  '執': '执', '塊': '块', '城': '城', '塗': '涂', '塵': '尘',
+  '墊': '垫', '墓': '墓', '塋': '茔', '墾': '垦', '增': '增',
+  '墳': '坟', '壘': '垒', '壇': '坛', '壟': '垄', '壯': '壮',
+  '聲': '声', '聽': '听', '殼': '壳', '壽': '寿', '處': '处',
+  '備': '备', '多': '多', '夜': '夜', '夠': '够', '頭': '头',
+  '頂': '顶', '頌': '颂', '頗': '颇', '顏': '颜', '顛': '颠',
+  '類': '类', '顯': '显', '驅': '驱', '驚': '惊', '驟': '骤',
+  '驪': '骊', '髒': '脏', '髓': '髓', '體': '体', '骯': '肮',
+  '齒': '齿', '龐': '庞', '龔': '龚',
+};
+
 export interface IdiomContext {
   idiomList: string[];
   idiomSet: Set<string>;
+  pinyinIndex: Map<string, string[]>;
+  firstCharIndex: Map<string, string[]>;
+}
+
+export type AnswerErrorType = 'not_idiom' | 'first_char_mismatch' | 'already_used';
+
+export interface AnswerValidation {
+  valid: boolean;
+  errorType?: AnswerErrorType;
+  resolvedIdiom?: string;
+  suggestion?: string;
+  expectedFirstChar?: string;
+}
+
+const PINYIN_TONE_MAP: Record<string, string> = {
+  'ā': 'a', 'á': 'a', 'ǎ': 'a', 'à': 'a',
+  'ē': 'e', 'é': 'e', 'ě': 'e', 'è': 'e',
+  'ī': 'i', 'í': 'i', 'ǐ': 'i', 'ì': 'i',
+  'ō': 'o', 'ó': 'o', 'ǒ': 'o', 'ò': 'o',
+  'ū': 'u', 'ú': 'u', 'ǔ': 'u', 'ù': 'u',
+  'ǖ': 'v', 'ǘ': 'v', 'ǚ': 'v', 'ǜ': 'v',
+  'ń': 'n', 'ň': 'n', 'ǹ': 'n',
+  'ḿ': 'm',
+};
+
+function stripPinyinTones(pinyin: string): string {
+  let result = '';
+  for (const char of pinyin) {
+    result += PINYIN_TONE_MAP[char] || char;
+  }
+  return result;
+}
+
+function normalizePinyin(pinyin: string): string {
+  return stripPinyinTones(pinyin.toLowerCase().replace(/\s+/g, ''));
+}
+
+function traditionalToSimplified(text: string): string {
+  let result = '';
+  for (const char of text) {
+    result += TRADITIONAL_TO_SIMPLIFIED[char] || char;
+  }
+  return result;
+}
+
+function removeExtraSpaces(text: string): string {
+  return text.replace(/\s+/g, '');
+}
+
+export function normalizeInput(rawInput: string): string {
+  let result = rawInput.trim();
+  result = removeExtraSpaces(result);
+  result = traditionalToSimplified(result);
+  return result;
+}
+
+function buildPinyinIndex(idiomList: string[]): Map<string, string[]> {
+  const index = new Map<string, string[]>();
+  for (const idiom of idiomList) {
+    const detail = getIdiomDetailSafe(idiom);
+    if (!detail || !detail.pinyin) continue;
+    const pinyins = detail.pinyin.split(/\s+/);
+    const fullPinyin = normalizePinyin(detail.pinyin);
+    if (fullPinyin) {
+      if (!index.has(fullPinyin)) index.set(fullPinyin, []);
+      index.get(fullPinyin)!.push(idiom);
+    }
+    for (let i = 1; i <= pinyins.length; i++) {
+      const prefix = normalizePinyin(pinyins.slice(0, i).join(''));
+      if (prefix) {
+        if (!index.has(prefix)) index.set(prefix, []);
+        if (index.get(prefix)!.indexOf(idiom) === -1) {
+          index.get(prefix)!.push(idiom);
+        }
+      }
+    }
+    for (let i = 0; i < pinyins.length; i++) {
+      const single = normalizePinyin(pinyins[i]);
+      if (single) {
+        if (!index.has(single)) index.set(single, []);
+        if (index.get(single)!.indexOf(idiom) === -1) {
+          index.get(single)!.push(idiom);
+        }
+      }
+    }
+  }
+  return index;
+}
+
+function buildFirstCharIndex(idiomList: string[]): Map<string, string[]> {
+  const index = new Map<string, string[]>();
+  for (const idiom of idiomList) {
+    const firstChar = idiom.charAt(0);
+    if (!index.has(firstChar)) index.set(firstChar, []);
+    index.get(firstChar)!.push(idiom);
+  }
+  return index;
 }
 
 const defaultIdiomSet = new Set(idioms);
+let cachedContext: IdiomContext | null = null;
 
 export function createIdiomContext(customIdioms?: string[]): IdiomContext {
-  if (customIdioms && customIdioms.length > 0) {
-    const list = [...customIdioms];
-    const set = new Set(list);
-    return { idiomList: list, idiomSet: set };
+  if (!customIdioms || customIdioms.length === 0) {
+    if (!cachedContext) {
+      cachedContext = {
+        idiomList: idioms,
+        idiomSet: defaultIdiomSet,
+        pinyinIndex: buildPinyinIndex(idioms),
+        firstCharIndex: buildFirstCharIndex(idioms),
+      };
+    }
+    return cachedContext;
   }
-  return { idiomList: idioms, idiomSet: defaultIdiomSet };
+  const list = [...customIdioms];
+  const set = new Set(list);
+  return {
+    idiomList: list,
+    idiomSet: set,
+    pinyinIndex: buildPinyinIndex(list),
+    firstCharIndex: buildFirstCharIndex(list),
+  };
 }
 
 export function getIdiomSet(ctx?: IdiomContext): Set<string> {
   return ctx ? ctx.idiomSet : defaultIdiomSet;
 }
 
+function getContext(ctx?: IdiomContext): IdiomContext {
+  return ctx || createIdiomContext();
+}
+
+export function matchIdiomByPinyin(pinyinInput: string, ctx?: IdiomContext): string[] {
+  const context = getContext(ctx);
+  const normalized = normalizePinyin(pinyinInput);
+  if (!normalized) return [];
+  const exact = context.pinyinIndex.get(normalized);
+  if (exact && exact.length > 0) return [...exact];
+  const results: string[] = [];
+  for (const [key, idiomList] of context.pinyinIndex) {
+    if (key.startsWith(normalized)) {
+      for (const idiom of idiomList) {
+        if (!results.includes(idiom)) results.push(idiom);
+      }
+    }
+  }
+  return results;
+}
+
+export function resolveIdiom(word: string, ctx?: IdiomContext): string | null {
+  const context = getContext(ctx);
+  const normalized = normalizeInput(word);
+  if (!normalized) return null;
+  if (context.idiomSet.has(normalized)) return normalized;
+  if (/^[a-zA-Z]+$/.test(normalized)) {
+    const matches = matchIdiomByPinyin(normalized, context);
+    if (matches.length > 0) return matches[0];
+  }
+  const byContains = context.idiomList.filter(i => i.includes(normalized));
+  if (byContains.length > 0) return byContains[0];
+  return null;
+}
+
 export function isValidIdiom(word: string, ctx?: IdiomContext): boolean {
-  if (!word || typeof word !== 'string') return false;
-  const trimmed = word.trim();
-  if (trimmed.length < 4) return false;
-  const set = ctx ? ctx.idiomSet : defaultIdiomSet;
-  return set.has(trimmed);
+  return resolveIdiom(word, ctx) !== null;
+}
+
+export function searchIdioms(
+  query: string,
+  options: {
+    firstChar?: string;
+    usedIdioms?: Set<string>;
+    ctx?: IdiomContext;
+    limit?: number;
+  } = {}
+): string[] {
+  const { firstChar, usedIdioms, ctx, limit = 10 } = options;
+  const context = getContext(ctx);
+  const normalized = normalizeInput(query);
+  let candidates: string[] = [];
+  if (firstChar) {
+    candidates = context.firstCharIndex.get(firstChar) || [];
+  } else if (normalized) {
+    candidates = [...context.idiomList];
+  } else {
+    candidates = [...context.idiomList];
+  }
+  if (normalized) {
+    if (/^[a-zA-Z]+$/.test(normalized)) {
+      const pinyinMatches = matchIdiomByPinyin(normalized, context);
+      if (firstChar) {
+        candidates = pinyinMatches.filter(i => i.charAt(0) === firstChar);
+      } else {
+        candidates = pinyinMatches;
+      }
+    } else {
+      candidates = candidates.filter(i => i.includes(normalized));
+    }
+  }
+  if (usedIdioms) {
+    candidates = candidates.filter(i => !usedIdioms.has(i));
+  }
+  return candidates.slice(0, limit);
+}
+
+export function validateAnswer(
+  rawAnswer: string,
+  currentIdiom: string,
+  usedIdioms: Set<string>,
+  ctx?: IdiomContext
+): AnswerValidation {
+  const context = getContext(ctx);
+  const expectedFirstChar = getLastChar(currentIdiom);
+  const normalized = normalizeInput(rawAnswer);
+  if (!normalized || normalized.length < 4) {
+    return { valid: false, errorType: 'not_idiom', expectedFirstChar };
+  }
+  const resolved = resolveIdiom(normalized, context);
+  if (!resolved) {
+    return { valid: false, errorType: 'not_idiom', expectedFirstChar };
+  }
+  const actualFirst = getFirstChar(resolved);
+  if (actualFirst !== expectedFirstChar) {
+    const suggestions = searchIdioms('', { firstChar: expectedFirstChar, usedIdioms, ctx: context, limit: 3 });
+    const suggestion = suggestions.length > 0
+      ? `试试: ${suggestions.join('、')}`
+      : undefined;
+    return {
+      valid: false,
+      errorType: 'first_char_mismatch',
+      resolvedIdiom: resolved,
+      suggestion,
+      expectedFirstChar,
+    };
+  }
+  if (usedIdioms.has(resolved)) {
+    const suggestions = searchIdioms('', { firstChar: expectedFirstChar, usedIdioms, ctx: context, limit: 3 });
+    const suggestion = suggestions.length > 0
+      ? `试试: ${suggestions.join('、')}`
+      : undefined;
+    return {
+      valid: false,
+      errorType: 'already_used',
+      resolvedIdiom: resolved,
+      suggestion,
+      expectedFirstChar,
+    };
+  }
+  return { valid: true, resolvedIdiom: resolved, expectedFirstChar };
 }
 
 export function getFirstChar(idiom: string): string {
@@ -285,12 +541,13 @@ export function canChain(prev: string, next: string): boolean {
 }
 
 export function getRandomIdiom(ctx?: IdiomContext): string {
-  const list = ctx ? ctx.idiomList : idioms;
+  const context = getContext(ctx);
+  const list = context.idiomList;
   return list[Math.floor(Math.random() * list.length)];
 }
 
 export function getValidNextIdioms(currentIdiom: string, ctx?: IdiomContext): string[] {
-  const list = ctx ? ctx.idiomList : idioms;
+  const context = getContext(ctx);
   const lastChar = getLastChar(currentIdiom);
-  return list.filter(i => i.startsWith(lastChar) && i !== currentIdiom);
+  return context.firstCharIndex.get(lastChar) || [];
 }
