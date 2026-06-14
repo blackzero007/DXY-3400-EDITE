@@ -1,17 +1,50 @@
 import { useState, useEffect, useRef, KeyboardEvent, useCallback } from 'react';
 import { useGameSocket } from '../hooks/useGameSocket';
 import { useGameStore } from '../store/useGameStore';
-import { Send, Flag, X, AlertTriangle } from 'lucide-react';
+import { Send, Flag, X, AlertTriangle, Smile } from 'lucide-react';
 import { TitleBadge } from './TitleBadge';
 import { REPORT_REASONS, type ReportReason } from '../types/report';
 import type { ChatMessage } from '../types/game';
 import { cn } from '../lib/utils';
+
+const QUICK_PHRASES = ['加油！', '太强了', '差一点', 'GG', '好厉害', '再来一局'];
+
+const EMOJI_CATEGORIES = [
+  {
+    name: '表情',
+    emojis: ['😀', '😂', '🤣', '😊', '😎', '🥳', '😍', '🤔', '😅', '😆', '😉', '😋', '🤗', '😏', '😌', '😔', '😢', '😭', '😤', '😡', '🤯', '😱', '😰', '🥺', '😈', '👿'],
+  },
+  {
+    name: '手势',
+    emojis: ['👍', '👎', '👏', '🙌', '🤝', '✌️', '🤞', '🤟', '👌', '👋', '💪', '👊', '✊', '🫡', '🫶', '🤙'],
+  },
+  {
+    name: '庆祝',
+    emojis: ['🎉', '🎊', '🏆', '🥇', '🥈', '🥉', '🎖️', '⭐', '🌟', '💫', '✨', '🔥', '💥', '💖', '💝', '🎯'],
+  },
+  {
+    name: '符号',
+    emojis: ['❤️', '💔', '💯', '💢', '💤', '❓', '❗', '‼️', '♻️', '🀄', '🃏', '♠️', '♥️', '♦️', '♣️', '🎵'],
+  },
+];
+
+function formatTimestamp(ts: number): string {
+  const d = new Date(ts);
+  const hh = d.getHours().toString().padStart(2, '0');
+  const mm = d.getMinutes().toString().padStart(2, '0');
+  return `${hh}:${mm}`;
+}
 
 export function ChatPanel() {
   const [message, setMessage] = useState('');
   const { sendMessage, reportMessage, isMuted, muteInfo, chatWarning } = useGameSocket();
   const { messages, isJoined, currentPlayerId } = useGameStore();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const emojiPanelRef = useRef<HTMLDivElement>(null);
+  const emojiBtnRef = useRef<HTMLButtonElement>(null);
+
+  const [showEmojiPanel, setShowEmojiPanel] = useState(false);
+  const [activeEmojiCategory, setActiveEmojiCategory] = useState(0);
 
   const [contextMenu, setContextMenu] = useState<{
     visible: boolean;
@@ -53,11 +86,37 @@ export function ChatPanel() {
     }
   }, [isMuted, muteInfo]);
 
-  const handleSend = () => {
+  useEffect(() => {
+    if (!showEmojiPanel) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        emojiPanelRef.current && !emojiPanelRef.current.contains(e.target as Node) &&
+        emojiBtnRef.current && !emojiBtnRef.current.contains(e.target as Node)
+      ) {
+        setShowEmojiPanel(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showEmojiPanel]);
+
+  const handleSend = useCallback(() => {
     if (!message.trim() || !isJoined || isMuted) return;
     sendMessage(message.trim());
     setMessage('');
-  };
+  }, [message, isJoined, isMuted, sendMessage]);
+
+  const handleQuickPhrase = useCallback((phrase: string) => {
+    if (!isJoined || isMuted) return;
+    sendMessage(phrase);
+  }, [isJoined, isMuted, sendMessage]);
+
+  const handleEmojiSelect = useCallback((emoji: string) => {
+    setMessage((prev) => {
+      const next = prev + emoji;
+      return next.length <= 50 ? next : prev;
+    });
+  }, []);
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
@@ -151,6 +210,9 @@ export function ChatPanel() {
     return () => document.removeEventListener('click', handleClickOutside);
   }, [contextMenu.visible, closeContextMenu]);
 
+  const isSelfMessage = (msg: ChatMessage) =>
+    msg.type === 'player' && msg.playerId === currentPlayerId;
+
   return (
     <div className="chat-panel">
       <div className="chat-header">
@@ -178,34 +240,76 @@ export function ChatPanel() {
             暂无消息
           </div>
         ) : (
-          messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={cn(
-                'chat-message',
-                msg.type,
-                msg.type === 'player' && msg.playerId !== currentPlayerId && 'cursor-pointer hover:bg-amber-50/50'
-              )}
-              onContextMenu={(e) => handleContextMenu(e, msg)}
-              onTouchStart={() => handleTouchStart(msg)}
-              onTouchEnd={handleTouchEnd}
-              onTouchMove={handleTouchMove}
-              onTouchCancel={handleTouchEnd}
-            >
-              <span className="chat-sender" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                {msg.equippedTitle && (
-                  <TitleBadge title={msg.equippedTitle} size="sm" />
+          messages.map((msg) => {
+            const self = isSelfMessage(msg);
+            return (
+              <div
+                key={msg.id}
+                className={cn(
+                  'chat-message',
+                  msg.type,
+                  self && 'self',
+                  msg.type === 'player' && !self && 'cursor-pointer hover:bg-amber-50/50'
                 )}
-                {msg.nickname}：
-              </span>
-              <span className="chat-text">{msg.message}</span>
-            </div>
-          ))
+                onContextMenu={(e) => handleContextMenu(e, msg)}
+                onTouchStart={() => handleTouchStart(msg)}
+                onTouchEnd={handleTouchEnd}
+                onTouchMove={handleTouchMove}
+                onTouchCancel={handleTouchEnd}
+              >
+                {msg.type === 'system' ? (
+                  <span className="chat-text">{msg.message}</span>
+                ) : self ? (
+                  <div className="chat-bubble-self">
+                    <div className="chat-bubble-content">
+                      <span className="chat-text">{msg.message}</span>
+                    </div>
+                    <span className="chat-timestamp">{formatTimestamp(msg.timestamp)}</span>
+                  </div>
+                ) : (
+                  <div className="chat-bubble-other">
+                    <span className="chat-sender" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      {msg.equippedTitle && (
+                        <TitleBadge title={msg.equippedTitle} size="sm" />
+                      )}
+                      {msg.nickname}
+                    </span>
+                    <div className="chat-bubble-content">
+                      <span className="chat-text">{msg.message}</span>
+                    </div>
+                    <span className="chat-timestamp">{formatTimestamp(msg.timestamp)}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })
         )}
         <div ref={messagesEndRef} />
       </div>
 
+      <div className="chat-quick-phrases">
+        {QUICK_PHRASES.map((phrase) => (
+          <button
+            key={phrase}
+            className="chat-quick-btn"
+            onClick={() => handleQuickPhrase(phrase)}
+            disabled={!isJoined || isMuted}
+          >
+            {phrase}
+          </button>
+        ))}
+      </div>
+
       <div className="chat-input-wrapper">
+        <button
+          ref={emojiBtnRef}
+          className={cn('chat-emoji-toggle', showEmojiPanel && 'active')}
+          onClick={() => setShowEmojiPanel((v) => !v)}
+          disabled={!isJoined || isMuted}
+          type="button"
+        >
+          <Smile size={18} />
+        </button>
         <input
           type="text"
           value={message}
@@ -224,6 +328,34 @@ export function ChatPanel() {
           <Send size={16} />
         </button>
       </div>
+
+      {showEmojiPanel && (
+        <div className="chat-emoji-panel" ref={emojiPanelRef}>
+          <div className="emoji-category-tabs">
+            {EMOJI_CATEGORIES.map((cat, idx) => (
+              <button
+                key={cat.name}
+                className={cn('emoji-tab', activeEmojiCategory === idx && 'active')}
+                onClick={() => setActiveEmojiCategory(idx)}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+          <div className="emoji-grid">
+            {EMOJI_CATEGORIES[activeEmojiCategory].emojis.map((emoji) => (
+              <button
+                key={emoji}
+                className="emoji-item"
+                onClick={() => handleEmojiSelect(emoji)}
+                type="button"
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {contextMenu.visible && contextMenu.message && (
         <div

@@ -963,6 +963,7 @@ body {
   display: flex;
   flex-direction: column;
   flex: 1;
+  position: relative;
 }
 
 .chat-header {
@@ -1098,6 +1099,197 @@ body {
 .chat-send-btn:disabled {
   background: var(--color-text-disabled);
   cursor: not-allowed;
+}
+
+.chat-message.self {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.chat-bubble-self {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 80%;
+}
+
+.chat-bubble-self .chat-bubble-content {
+  background: linear-gradient(135deg, var(--color-accent-primary), var(--color-accent-secondary));
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 12px 12px 4px 12px;
+  word-break: break-word;
+}
+
+.chat-bubble-self .chat-bubble-content .chat-text {
+  color: #fff;
+}
+
+.chat-bubble-other {
+  display: flex;
+  flex-direction: column;
+  max-width: 80%;
+}
+
+.chat-bubble-other .chat-bubble-content {
+  background: var(--color-bg-input);
+  padding: 6px 12px;
+  border-radius: 12px 12px 12px 4px;
+  word-break: break-word;
+  margin-top: 2px;
+}
+
+.chat-timestamp {
+  font-size: 0.7rem;
+  color: var(--color-text-disabled);
+  margin-top: 2px;
+  padding: 0 4px;
+}
+
+.chat-quick-phrases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--color-border-secondary);
+}
+
+.chat-quick-btn {
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  border-radius: 14px;
+  border: 1px solid var(--color-border-primary);
+  background: var(--color-bg-input);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  font-family: var(--font-family-base);
+}
+
+.chat-quick-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--color-accent-primary), var(--color-accent-secondary));
+  color: #fff;
+  border-color: transparent;
+  transform: translateY(-1px);
+}
+
+.chat-quick-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.chat-emoji-toggle {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 1px solid var(--color-border-primary);
+  border-radius: 6px;
+  color: var(--color-gold-primary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.chat-emoji-toggle:hover:not(:disabled) {
+  background: var(--color-gold-soft);
+  border-color: var(--color-border-accent);
+}
+
+.chat-emoji-toggle.active {
+  background: var(--color-gold-soft);
+  border-color: var(--color-border-accent);
+  color: var(--color-accent-primary);
+}
+
+.chat-emoji-toggle:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.chat-emoji-panel {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  background: var(--color-bg-input);
+  border: 1px solid var(--color-border-primary);
+  border-radius: 10px;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.1);
+  padding: 8px;
+  margin-bottom: 8px;
+  z-index: 40;
+  animation: slideUp 0.2s ease;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.emoji-category-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border-secondary);
+}
+
+.emoji-tab {
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-disabled);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: var(--font-family-base);
+}
+
+.emoji-tab:hover {
+  color: var(--color-text-primary);
+  background: var(--color-gold-soft);
+}
+
+.emoji-tab.active {
+  background: linear-gradient(135deg, var(--color-accent-primary), var(--color-accent-secondary));
+  color: #fff;
+}
+
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+}
+
+.emoji-item {
+  width: 100%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  padding: 0;
+}
+
+.emoji-item:hover {
+  background: var(--color-gold-soft);
+  transform: scale(1.2);
 }
 
 .game-rules h3 {
