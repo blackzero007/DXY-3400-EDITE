@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useCollectionStore, type SortBy, type Rarity, type CollectedIdiom } from '../store/useCollectionStore';
 import { getIdiomDetail, type IdiomDetail } from '../data/idiomDetails';
-import { idioms } from '../../api/data/idioms';
+import { idioms } from '../data/idioms';
 import {
   Home as HomeIcon,
   Search,

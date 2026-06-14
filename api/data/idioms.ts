@@ -1,4 +1,5 @@
-export { IdiomDetail, getIdiomDetail } from './idiomDetails.js';
+export type { IdiomDetail } from './idiomDetails.js';
+export { getIdiomDetail } from './idiomDetails.js';
 
 export const idioms: string[] = [
   "一心一意", "意气风发", "发愤图强", "强词夺理", "理直气壮",

@@ -1,5 +1,7 @@
 import type { AchievementType, PlayerAchievementProgress } from './achievement';
 
+export type PlayerStatus = 'online' | 'away' | 'answering';
+
 export interface IdiomDetail {
   idiom: string;
   pinyin: string;
@@ -20,6 +22,8 @@ export interface Player {
   nickname: string;
   score: number;
   isOnline: boolean;
+  status: PlayerStatus;
+  lastActiveAt: number;
   joinedAt: number;
   roomId: string | null;
   coins: number;

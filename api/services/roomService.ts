@@ -104,6 +104,8 @@ class RoomService {
         );
         replayService.saveReplay(replay);
       }
+
+      gameService.destroy();
     }
 
     this.rooms.delete(roomId);
@@ -191,15 +193,16 @@ class RoomService {
     return this.gameServices.get(roomId);
   }
 
-  joinRoom(roomId: string, playerId: string, nickname: string, password?: string): { success: boolean; message: string; room?: Room } {
+  joinRoom(roomId: string, playerId: string, nickname: string, password?: string, isReconnect = false): { success: boolean; message: string; room?: Room; isReconnected?: boolean } {
     const room = this.rooms.get(roomId);
     if (!room) {
       return { success: false, message: '房间不存在' };
     }
 
     const gameService = this.gameServices.get(roomId)!;
+    const existingPlayer = gameService.getPlayer(playerId);
 
-    if (gameService.getOnlinePlayerCount() >= room.maxPlayers) {
+    if (!isReconnect && !existingPlayer && gameService.getOnlinePlayerCount() >= room.maxPlayers) {
       return { success: false, message: '房间已满' };
     }
 
@@ -216,10 +219,15 @@ class RoomService {
     }
 
     this.playerToRoom.set(playerId, roomId);
-    gameService.addPlayer(playerId, nickname);
+    const player = gameService.addPlayer(playerId, nickname, isReconnect);
     room.lastActivityAt = Date.now();
 
-    return { success: true, message: '加入房间成功', room };
+    return { 
+      success: true, 
+      message: isReconnect ? '重连成功' : '加入房间成功', 
+      room, 
+      isReconnected: isReconnect || !!existingPlayer 
+    };
   }
 
   leaveRoom(playerId: string): { success: boolean; roomId?: string; shouldDestroy?: boolean } {

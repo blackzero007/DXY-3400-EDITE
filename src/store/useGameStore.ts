@@ -31,6 +31,13 @@ interface GameStore extends GameState {
   muteInfo: MuteStatusEvent | null;
   chatWarning: ChatWarningEvent | null;
 
+  playerToken: string | null;
+  isReconnecting: boolean;
+  reconnectAttempt: number;
+  maxReconnectAttempts: number;
+  isConnected: boolean;
+  connectionError: string | null;
+
   dailyChallengeInfo: DailyChallengeInfo | null;
   dailyChallengeStarted: DailyChallengeStarted | null;
   dailyChallengeResult: DailyChallengeResult | null;
@@ -67,6 +74,12 @@ interface GameStore extends GameState {
   setChatWarning: (warning: ChatWarningEvent | null) => void;
   clearMuteStatus: () => void;
 
+  setPlayerToken: (token: string | null) => void;
+  setReconnecting: (value: boolean) => void;
+  setReconnectAttempt: (attempt: number) => void;
+  setConnected: (value: boolean) => void;
+  setConnectionError: (error: string | null) => void;
+
   setDailyChallengeInfo: (info: DailyChallengeInfo) => void;
   setDailyChallengeStarted: (data: DailyChallengeStarted) => void;
   setDailyChallengeResult: (result: DailyChallengeResult) => void;
@@ -92,6 +105,17 @@ const initialGameState: GameState = {
   lastAnswerByNickname: null,
   lastAnswerTime: null,
   gameStatus: 'waiting',
+};
+
+const getInitialToken = (): string | null => {
+  if (typeof window !== 'undefined') {
+    try {
+      return localStorage.getItem('player_token');
+    } catch {
+      return null;
+    }
+  }
+  return null;
 };
 
 export const useGameStore = create<GameStore>((set) => ({
@@ -122,6 +146,13 @@ export const useGameStore = create<GameStore>((set) => ({
   isMuted: false,
   muteInfo: null,
   chatWarning: null,
+
+  playerToken: getInitialToken(),
+  isReconnecting: false,
+  reconnectAttempt: 0,
+  maxReconnectAttempts: 5,
+  isConnected: false,
+  connectionError: null,
 
   dailyChallengeInfo: null,
   dailyChallengeStarted: null,
@@ -186,6 +217,23 @@ export const useGameStore = create<GameStore>((set) => ({
   setChatWarning: (warning) => set({ chatWarning: warning }),
   clearMuteStatus: () => set({ isMuted: false, muteInfo: null }),
 
+  setPlayerToken: (token) => {
+    if (typeof window !== 'undefined') {
+      try {
+        if (token) {
+          localStorage.setItem('player_token', token);
+        } else {
+          localStorage.removeItem('player_token');
+        }
+      } catch { /* ignore */ }
+    }
+    set({ playerToken: token });
+  },
+  setReconnecting: (value) => set({ isReconnecting: value }),
+  setReconnectAttempt: (attempt) => set({ reconnectAttempt: attempt }),
+  setConnected: (value) => set({ isConnected: value }),
+  setConnectionError: (error) => set({ connectionError: error }),
+
   setDailyChallengeInfo: (info) => set({ dailyChallengeInfo: info }),
   setDailyChallengeStarted: (data) => set({
     dailyChallengeStarted: data,
@@ -232,24 +280,35 @@ export const useGameStore = create<GameStore>((set) => ({
     chatWarning: null,
   }),
 
-  reset: () => set({
-    ...initialGameState,
-    currentPlayerId: null,
-    currentPlayerNickname: null,
-    isJoined: false,
-    isSpectator: false,
-    messages: [],
-    lastAnswerResult: null,
-    currentRoom: null,
-    view: 'lobby',
-    coins: 0,
-    lastItemResult: null,
-    hintSuggestions: [],
-    hintEliminated: null,
-    autofillValue: null,
-    idiomPack: null,
-    isMuted: false,
-    muteInfo: null,
-    chatWarning: null,
-  }),
+  reset: () => {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem('player_token');
+      } catch { /* ignore */ }
+    }
+    set({
+      ...initialGameState,
+      currentPlayerId: null,
+      currentPlayerNickname: null,
+      isJoined: false,
+      isSpectator: false,
+      messages: [],
+      lastAnswerResult: null,
+      currentRoom: null,
+      view: 'lobby',
+      coins: 0,
+      lastItemResult: null,
+      hintSuggestions: [],
+      hintEliminated: null,
+      autofillValue: null,
+      idiomPack: null,
+      isMuted: false,
+      muteInfo: null,
+      chatWarning: null,
+      playerToken: null,
+      isReconnecting: false,
+      reconnectAttempt: 0,
+      connectionError: null,
+    });
+  },
 }));

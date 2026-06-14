@@ -1,4 +1,4 @@
-import { GameState, Player, AnswerResult, ItemResult, ItemType, ITEM_CONFIGS, ScoreBreakdown } from '../types/game.js';
+import { GameState, Player, AnswerResult, ItemResult, ItemType, ITEM_CONFIGS, ScoreBreakdown, PlayerStatus } from '../types/game.js';
 import {
   isValidIdiom,
   getLastChar,
@@ -18,6 +18,8 @@ import { ReplayRecorder } from './replayService.js';
 import { idiomPackService } from './idiomPackService.js';
 
 export const MAX_ROUNDS = 50;
+export const AWAY_TIMEOUT = 3 * 60 * 1000;
+const STATUS_CHECK_INTERVAL = 30 * 1000;
 
 export class GameService {
   private state: GameState;
@@ -26,6 +28,7 @@ export class GameService {
   private idiomCtx: IdiomContext;
   public idiomPackId: string;
   public idiomPackName: string;
+  private statusCheckInterval: NodeJS.Timeout | null = null;
 
   constructor(roomId: string, idiomPackId?: string) {
     this.roomId = roomId;
@@ -54,6 +57,59 @@ export class GameService {
       gameStatus: 'waiting',
       usedIdioms: new Set([startIdiom]),
     };
+
+    this.startStatusCheck();
+  }
+
+  private startStatusCheck(): void {
+    this.statusCheckInterval = setInterval(() => {
+      this.checkPlayerActivity();
+    }, STATUS_CHECK_INTERVAL);
+  }
+
+  public stopStatusCheck(): void {
+    if (this.statusCheckInterval) {
+      clearInterval(this.statusCheckInterval);
+      this.statusCheckInterval = null;
+    }
+  }
+
+  private checkPlayerActivity(): void {
+    const now = Date.now();
+    let changed = false;
+
+    for (const player of this.state.players) {
+      if (!player.isOnline || player.isSpectator) continue;
+      if (player.status === 'answering') continue;
+
+      const timeSinceActive = now - player.lastActiveAt;
+      if (timeSinceActive >= AWAY_TIMEOUT && player.status === 'online') {
+        player.status = 'away';
+        changed = true;
+      }
+    }
+  }
+
+  public touchPlayer(playerId: string): void {
+    const player = this.state.players.find(p => p.id === playerId);
+    if (player) {
+      player.lastActiveAt = Date.now();
+      if (player.status === 'away') {
+        player.status = 'online';
+      }
+    }
+  }
+
+  public setPlayerAnswering(playerId: string, isAnswering: boolean): void {
+    const player = this.state.players.find(p => p.id === playerId);
+    if (player && player.isOnline && !player.isSpectator) {
+      if (isAnswering) {
+        player.status = 'answering';
+        player.lastActiveAt = Date.now();
+      } else {
+        player.status = 'online';
+      }
+    }
   }
 
   setReplayRecorder(recorder: ReplayRecorder): void {
@@ -79,27 +135,35 @@ export class GameService {
     return { id: this.idiomPackId, name: this.idiomPackName };
   }
 
-  addPlayer(playerId: string, nickname: string): Player {
+  addPlayer(playerId: string, nickname: string, isReconnect = false): Player {
     const existingPlayer = this.state.players.find(p => p.id === playerId);
     if (existingPlayer) {
       existingPlayer.isOnline = true;
       existingPlayer.roomId = this.roomId;
-      initPlayerAchievements(existingPlayer);
+      existingPlayer.lastActiveAt = Date.now();
+      existingPlayer.status = isReconnect ? (existingPlayer.status === 'answering' ? 'answering' : 'online') : 'online';
+      if (!isReconnect) {
+        initPlayerAchievements(existingPlayer);
+      }
       return existingPlayer;
     }
 
+    const now = Date.now();
     const player: Player = {
       id: playerId,
       nickname,
       score: 0,
       isOnline: true,
-      joinedAt: Date.now(),
+      status: 'online',
+      lastActiveAt: now,
+      joinedAt: now,
       roomId: this.roomId,
       coins: 0,
       consecutiveCorrect: 0,
       achievements: [],
       achievementProgress: {},
       equippedTitle: null,
+      isSpectator: false,
       stats: {
         totalCorrect: 0,
         maxConsecutive: 0,
@@ -118,7 +182,7 @@ export class GameService {
 
     this.state.players.push(player);
     
-    if (this.state.gameStatus === 'waiting' && this.state.players.length >= 1) {
+    if (this.state.gameStatus === 'waiting' && this.state.players.filter(p => !p.isSpectator).length >= 1) {
       this.state.gameStatus = 'playing';
     }
 
@@ -133,9 +197,17 @@ export class GameService {
     const player = this.state.players.find(p => p.id === playerId);
     if (player) {
       player.isOnline = false;
+      player.status = 'away';
       if (this.replayRecorder) {
         this.replayRecorder.recordPlayerLeave(playerId, player.nickname);
       }
+    }
+  }
+
+  permanentlyRemovePlayer(playerId: string): void {
+    const idx = this.state.players.findIndex(p => p.id === playerId);
+    if (idx !== -1) {
+      this.state.players.splice(idx, 1);
     }
   }
 
@@ -144,7 +216,7 @@ export class GameService {
   }
 
   getOnlinePlayerCount(): number {
-    return this.state.players.filter(p => p.isOnline).length;
+    return this.state.players.filter(p => p.isOnline && !p.isSpectator).length;
   }
 
   getPlayerCount(): number {
@@ -173,6 +245,9 @@ export class GameService {
       }
       return result;
     }
+
+    this.touchPlayer(playerId);
+    player.status = 'online';
 
     const trimmedAnswer = answer.trim();
     
@@ -336,6 +411,8 @@ export class GameService {
       return { success: false, message: '玩家已离线' };
     }
 
+    this.touchPlayer(playerId);
+
     const config = ITEM_CONFIGS.find(c => c.type === itemType);
     if (!config) {
       return { success: false, message: '无效的道具类型' };
@@ -465,5 +542,9 @@ export class GameService {
 
   getOnlinePlayers(): Player[] {
     return this.state.players.filter(p => p.isOnline);
+  }
+
+  destroy(): void {
+    this.stopStatusCheck();
   }
 }

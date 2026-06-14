@@ -20,6 +20,15 @@ import type { DailyChallengeResult } from '../types/dailyChallenge.js';
 import type { AchievementType } from '../types/achievement.js';
 import type { ReportReason } from '../types/report.js';
 
+const tokenToPlayer: Map<string, { socketId: string; roomId: string; nickname: string }> = new Map();
+const socketIdToToken: Map<string, string> = new Map();
+const DISCONNECT_GRACE_PERIOD = 30 * 1000;
+const pendingCleanup: Map<string, NodeJS.Timeout> = new Map();
+
+function generateToken(): string {
+  return 'player_' + Math.random().toString(36).substring(2, 18) + Date.now().toString(36);
+}
+
 export function setupSocketIO(server: HttpServer): SocketIOServer {
   const io = new SocketIOServer(server, {
     cors: {
@@ -29,7 +38,21 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
   });
 
   function getPlayerRoomId(socket: Socket): string | undefined {
+    const token = socketIdToToken.get(socket.id);
+    if (token) {
+      const info = tokenToPlayer.get(token);
+      if (info) return info.roomId || roomService.getPlayerRoomId(info.socketId);
+    }
     return roomService.getPlayerRoomId(socket.id);
+  }
+
+  function getEffectivePlayerId(socket: Socket): string {
+    const token = socketIdToToken.get(socket.id);
+    if (token) {
+      const info = tokenToPlayer.get(token);
+      if (info) return info.socketId;
+    }
+    return socket.id;
   }
 
   function emitRoomState(roomId: string) {
@@ -59,6 +82,76 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
     }
   }
 
+  function setupPlayerToken(socket: Socket, nickname: string, roomId: string): string {
+    let token = socketIdToToken.get(socket.id);
+    if (!token) {
+      token = generateToken();
+    }
+    tokenToPlayer.set(token, { socketId: socket.id, roomId, nickname });
+    socketIdToToken.set(socket.id, token);
+    return token;
+  }
+
+  function scheduleGracefulCleanup(token: string, oldSocketId: string) {
+    const existingTimeout = pendingCleanup.get(token);
+    if (existingTimeout) {
+      clearTimeout(existingTimeout);
+    }
+
+    const timeout = setTimeout(() => {
+      const info = tokenToPlayer.get(token);
+      if (info && info.socketId === oldSocketId) {
+        const roomId = info.roomId;
+        const gameService = roomId ? roomService.getGameService(roomId) : undefined;
+        const player = gameService?.getPlayer(oldSocketId);
+
+        const result = roomService.leaveRoom(oldSocketId);
+        if (result.success && result.roomId) {
+          if (player) {
+            io.to(result.roomId).emit('player_left', { id: oldSocketId });
+            const systemMessage = {
+              id: Date.now().toString(),
+              type: 'system' as const,
+              playerId: 'system',
+              nickname: '系统',
+              message: `${player.nickname} 断开了连接`,
+              timestamp: Date.now(),
+            };
+            io.to(result.roomId).emit('chat_message', systemMessage);
+          }
+
+          emitRoomState(result.roomId);
+
+          if (result.shouldDestroy) {
+            setTimeout(() => {
+              const gs = roomService.getGameService(result.roomId!);
+              if (gs && !gs.hasAnyOnlinePlayers()) {
+                roomService.destroyRoom(result.roomId!);
+                broadcastRoomDestroyed(result.roomId!);
+                emitRoomList();
+              }
+            }, 10000);
+          }
+        }
+
+        tokenToPlayer.delete(token);
+        socketIdToToken.delete(oldSocketId);
+        pendingCleanup.delete(token);
+        emitRoomList();
+      }
+    }, DISCONNECT_GRACE_PERIOD);
+
+    pendingCleanup.set(token, timeout);
+  }
+
+  function cancelGracefulCleanup(token: string) {
+    const timeout = pendingCleanup.get(token);
+    if (timeout) {
+      clearTimeout(timeout);
+      pendingCleanup.delete(token);
+    }
+  }
+
   io.on('connection', (socket: Socket) => {
     console.log(`Player connected: ${socket.id}`);
 
@@ -70,6 +163,88 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
 
     socket.on('get_idiom_packs', () => {
       socket.emit('idiom_packs', idiomPackService.listEnabledPacks());
+    });
+
+    socket.on('player_reconnect', (data: { token: string }) => {
+      const { token } = data;
+      const storedInfo = tokenToPlayer.get(token);
+
+      if (!storedInfo) {
+        socket.emit('reconnect_failed', { message: '会话已过期，请重新加入' });
+        return;
+      }
+
+      cancelGracefulCleanup(token);
+
+      const oldSocketId = storedInfo.socketId;
+      const roomId = storedInfo.roomId;
+      const nickname = storedInfo.nickname;
+      const room = roomService.getRoom(roomId);
+
+      if (!room) {
+        socket.emit('reconnect_failed', { message: '房间已不存在' });
+        tokenToPlayer.delete(token);
+        return;
+      }
+
+      const gameService = roomService.getGameService(roomId);
+      if (!gameService) {
+        socket.emit('reconnect_failed', { message: '房间已不存在' });
+        tokenToPlayer.delete(token);
+        return;
+      }
+
+      storedInfo.socketId = socket.id;
+      socketIdToToken.set(socket.id, token);
+      socketIdToToken.delete(oldSocketId);
+
+      const joinResult = roomService.joinRoom(roomId, oldSocketId, nickname, undefined, true);
+      if (!joinResult.success) {
+        socket.emit('reconnect_failed', { message: joinResult.message });
+        return;
+      }
+
+      socket.join(roomId);
+      const player = gameService.getPlayer(oldSocketId)!;
+
+      const playerInfo = {
+        id: oldSocketId,
+        nickname: player.nickname,
+        score: player.score,
+      };
+
+      socket.emit('reconnected', {
+        room: {
+          id: room.id,
+          name: room.name,
+          maxPlayers: room.maxPlayers,
+          isPrivate: room.isPrivate,
+          createdAt: room.createdAt,
+          createdBy: room.createdBy,
+          idiomPackId: room.idiomPackId,
+        },
+        playerId: oldSocketId,
+        nickname: player.nickname,
+        score: player.score,
+        isSpectator: player.isSpectator,
+        idiomPack: gameService.getIdiomPackInfo(),
+        achievements: serializePlayerAchievements(player),
+        availableTitles: getAvailableTitles(player),
+        token,
+      });
+
+      io.to(roomId).emit('player_reconnected', playerInfo);
+      emitRoomState(roomId);
+
+      const systemMessage = {
+        id: Date.now().toString(),
+        type: 'system' as const,
+        playerId: 'system',
+        nickname: '系统',
+        message: `${player.nickname} 重新连接了！`,
+        timestamp: Date.now(),
+      };
+      io.to(roomId).emit('chat_message', systemMessage);
     });
 
     socket.on('create_room', (data: { name: string; maxPlayers: number; isPrivate: boolean; password?: string; nickname: string; idiomPackId?: string }) => {
@@ -106,6 +281,8 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
         return;
       }
 
+      const token = setupPlayerToken(socket, nickname.trim(), room.id);
+
       socket.join(room.id);
       const gameService = roomService.getGameService(room.id)!;
       const player = gameService.getPlayer(socket.id)!;
@@ -128,6 +305,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
         idiomPack: gameService.getIdiomPackInfo(),
         achievements: serializePlayerAchievements(player),
         availableTitles: getAvailableTitles(player),
+        token,
       });
 
       broadcastAchievements(socket, createRoomAchievements);
@@ -173,6 +351,8 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
         return;
       }
 
+      const token = setupPlayerToken(socket, nickname.trim(), roomId);
+
       socket.join(roomId);
       const gameService = roomService.getGameService(roomId)!;
       const player = gameService.getPlayer(socket.id)!;
@@ -193,6 +373,8 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
         idiomPack: gameService.getIdiomPackInfo(),
         achievements: serializePlayerAchievements(player),
         availableTitles: getAvailableTitles(player),
+        isReconnected: joinResult.isReconnected,
+        token,
       });
 
       const playerInfo = {
@@ -218,19 +400,27 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
 
     socket.on('leave_room', () => {
       const roomId = getPlayerRoomId(socket);
+      const effectiveId = getEffectivePlayerId(socket);
       if (!roomId) return;
 
       const gameService = roomService.getGameService(roomId);
-      const player = gameService?.getPlayer(socket.id);
+      const player = gameService?.getPlayer(effectiveId);
 
-      const result = roomService.leaveRoom(socket.id);
+      const result = roomService.leaveRoom(effectiveId);
       if (result.success && result.roomId) {
         socket.leave(result.roomId);
+
+        const token = socketIdToToken.get(socket.id);
+        if (token) {
+          cancelGracefulCleanup(token);
+          tokenToPlayer.delete(token);
+          socketIdToToken.delete(socket.id);
+        }
 
         socket.emit('left_room', { roomId: result.roomId });
 
         if (player) {
-          io.to(result.roomId).emit('player_left', { id: socket.id });
+          io.to(result.roomId).emit('player_left', { id: effectiveId });
           const systemMessage = {
             id: Date.now().toString(),
             type: 'system' as const,
@@ -272,8 +462,22 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       }
     });
 
+    socket.on('player_typing', (data: { isTyping: boolean }) => {
+      const roomId = getPlayerRoomId(socket);
+      const effectiveId = getEffectivePlayerId(socket);
+      if (!roomId) return;
+
+      const gameService = roomService.getGameService(roomId);
+      if (!gameService) return;
+
+      gameService.touchPlayer(effectiveId);
+      gameService.setPlayerAnswering(effectiveId, data.isTyping);
+      emitRoomState(roomId);
+    });
+
     socket.on('submit_answer', (data: { idiom: string }) => {
       const roomId = getPlayerRoomId(socket);
+      const effectiveId = getEffectivePlayerId(socket);
       if (!roomId) {
         socket.emit('answer_result', { success: false, message: '请先加入房间' });
         return;
@@ -286,7 +490,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       }
 
       const { idiom } = data;
-      const result = gameService.submitAnswer(socket.id, idiom);
+      const result = gameService.submitAnswer(effectiveId, idiom);
 
       roomService.touchRoom(roomId);
       socket.emit('answer_result', result);
@@ -348,6 +552,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
 
     socket.on('use_item', (data: { itemType: ItemType }) => {
       const roomId = getPlayerRoomId(socket);
+      const effectiveId = getEffectivePlayerId(socket);
       if (!roomId) {
         socket.emit('item_result', { success: false, message: '请先加入房间' });
         return;
@@ -359,7 +564,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
         return;
       }
 
-      const result = gameService.useItem(socket.id, data.itemType);
+      const result = gameService.useItem(effectiveId, data.itemType);
 
       roomService.touchRoom(roomId);
       socket.emit('item_result', result);
@@ -375,16 +580,19 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
 
     socket.on('chat_message', (data: { message: string }) => {
       const roomId = getPlayerRoomId(socket);
+      const effectiveId = getEffectivePlayerId(socket);
       if (!roomId) return;
 
       const gameService = roomService.getGameService(roomId);
       if (!gameService) return;
 
-      const player = gameService.getPlayer(socket.id);
+      const player = gameService.getPlayer(effectiveId);
       if (!player) return;
 
-      if (reportService.isPlayerMuted(socket.id)) {
-        const muteInfo = reportService.getPlayerMuteInfo(socket.id);
+      gameService.touchPlayer(effectiveId);
+
+      if (reportService.isPlayerMuted(effectiveId)) {
+        const muteInfo = reportService.getPlayerMuteInfo(effectiveId);
         const remainingSeconds = Math.ceil((muteInfo!.mutedUntil - Date.now()) / 1000);
         socket.emit('chat_muted', {
           message: `您已被禁言，剩余 ${remainingSeconds} 秒`,
@@ -411,7 +619,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       const chatMessage = {
         id: Date.now().toString(),
         type: 'player' as const,
-        playerId: socket.id,
+        playerId: effectiveId,
         nickname: player.nickname,
         equippedTitle: player.equippedTitle,
         message: data.message,
@@ -434,6 +642,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       reasonDetail?: string;
     }) => {
       const roomId = getPlayerRoomId(socket);
+      const effectiveId = getEffectivePlayerId(socket);
       if (!roomId) {
         socket.emit('report_error', { message: '请先加入房间' });
         return;
@@ -445,13 +654,13 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
         return;
       }
 
-      const reporter = gameService.getPlayer(socket.id);
+      const reporter = gameService.getPlayer(effectiveId);
       if (!reporter) {
         socket.emit('report_error', { message: '玩家不存在' });
         return;
       }
 
-      if (data.reportedPlayerId === socket.id) {
+      if (data.reportedPlayerId === effectiveId) {
         socket.emit('report_error', { message: '不能举报自己' });
         return;
       }
@@ -459,7 +668,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
       const room = roomService.getRoom(roomId);
 
       const report = reportService.createReport({
-        reporterId: socket.id,
+        reporterId: effectiveId,
         reporterNickname: reporter.nickname,
         reportedPlayerId: data.reportedPlayerId,
         reportedPlayerNickname: data.reportedPlayerNickname,
@@ -498,7 +707,8 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
     });
 
     socket.on('get_mute_status', () => {
-      const muteInfo = reportService.getPlayerMuteInfo(socket.id);
+      const effectiveId = getEffectivePlayerId(socket);
+      const muteInfo = reportService.getPlayerMuteInfo(effectiveId);
       if (muteInfo) {
         socket.emit('mute_status', {
           isMuted: true,
@@ -566,6 +776,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
 
     socket.on('equip_title', (data: { achievementId: AchievementType | null }) => {
       const roomId = getPlayerRoomId(socket);
+      const effectiveId = getEffectivePlayerId(socket);
       if (!roomId) {
         socket.emit('equip_title_error', { message: '请先加入房间' });
         return;
@@ -577,7 +788,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
         return;
       }
 
-      const player = gameService.getPlayer(socket.id);
+      const player = gameService.getPlayer(effectiveId);
       if (!player) {
         socket.emit('equip_title_error', { message: '玩家不存在' });
         return;
@@ -590,7 +801,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
           equippedTitle: player.equippedTitle,
         });
         io.to(roomId).emit('player_title_updated', {
-          playerId: socket.id,
+          playerId: effectiveId,
           equippedTitle: player.equippedTitle,
         });
         emitRoomState(roomId);
@@ -601,12 +812,13 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
 
     socket.on('get_available_titles', () => {
       const roomId = getPlayerRoomId(socket);
+      const effectiveId = getEffectivePlayerId(socket);
       if (!roomId) return;
 
       const gameService = roomService.getGameService(roomId);
       if (!gameService) return;
 
-      const player = gameService.getPlayer(socket.id);
+      const player = gameService.getPlayer(effectiveId);
       if (!player) return;
 
       socket.emit('available_titles', getAvailableTitles(player));
@@ -614,12 +826,13 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
 
     socket.on('get_achievement_progress', () => {
       const roomId = getPlayerRoomId(socket);
+      const effectiveId = getEffectivePlayerId(socket);
       if (!roomId) return;
 
       const gameService = roomService.getGameService(roomId);
       if (!gameService) return;
 
-      const player = gameService.getPlayer(socket.id);
+      const player = gameService.getPlayer(effectiveId);
       if (!player) return;
 
       socket.emit('achievement_progress', serializePlayerAchievements(player));
@@ -627,12 +840,13 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
 
     socket.on('check_collection_achievements', (data: { collectedCount: number }) => {
       const roomId = getPlayerRoomId(socket);
+      const effectiveId = getEffectivePlayerId(socket);
       if (!roomId) return;
 
       const gameService = roomService.getGameService(roomId);
       if (!gameService) return;
 
-      const player = gameService.getPlayer(socket.id);
+      const player = gameService.getPlayer(effectiveId);
       if (!player) return;
 
       const achievements = checkAchievementsOnCollection(player, data.collectedCount);
@@ -669,6 +883,21 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
 
     socket.on('disconnect', () => {
       console.log(`Player disconnected: ${socket.id}`);
+      const token = socketIdToToken.get(socket.id);
+      if (token) {
+        scheduleGracefulCleanup(token, socket.id);
+        const storedInfo = tokenToPlayer.get(token);
+        if (storedInfo) {
+          const roomId = storedInfo.roomId;
+          const gameService = roomService.getGameService(roomId);
+          if (gameService) {
+            gameService.removePlayer(storedInfo.socketId);
+            emitRoomState(roomId);
+          }
+        }
+        return;
+      }
+
       const roomId = getPlayerRoomId(socket);
       if (!roomId) {
         emitRoomList();

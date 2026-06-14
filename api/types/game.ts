@@ -1,5 +1,7 @@
 import type { AchievementType, PlayerAchievementProgress } from './achievement.js';
 
+export type PlayerStatus = 'online' | 'away' | 'answering';
+
 export interface IdiomDetail {
   idiom: string;
   pinyin: string;
@@ -20,6 +22,8 @@ export interface Player {
   nickname: string;
   score: number;
   isOnline: boolean;
+  status: PlayerStatus;
+  lastActiveAt: number;
   joinedAt: number;
   roomId: string | null;
   coins: number;
@@ -27,6 +31,7 @@ export interface Player {
   achievements: AchievementType[];
   achievementProgress: Record<string, PlayerAchievementProgress>;
   equippedTitle: string | null;
+  isSpectator: boolean;
   stats: {
     totalCorrect: number;
     maxConsecutive: number;

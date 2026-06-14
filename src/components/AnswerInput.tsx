@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, KeyboardEvent } from 'react';
+import { useState, useEffect, useRef, KeyboardEvent, useCallback } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useGameSocket } from '../hooks/useGameSocket';
 import { ItemShop } from './ItemShop';
@@ -12,18 +12,46 @@ export function AnswerInput({ disabled }: AnswerInputProps) {
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const { submitAnswer } = useGameSocket();
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const { submitAnswer, sendPlayerTyping } = useGameSocket();
   const { lastAnswerResult, isJoined, isSpectator, currentIdiom, hintSuggestions, hintEliminated, autofillValue, lastItemResult, clearHints } = useGameStore();
+
+  useEffect(() => {
+    return () => {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const sendTypingEnd = useCallback(() => {
+    if (isJoined && !isSpectator) {
+      sendPlayerTyping(false);
+    }
+  }, [isJoined, isSpectator, sendPlayerTyping]);
+
+  const handleTypingStart = useCallback(() => {
+    if (isJoined && !isSpectator) {
+      sendPlayerTyping(true);
+    }
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+    typingTimeoutRef.current = setTimeout(() => {
+      sendTypingEnd();
+    }, 2000);
+  }, [isJoined, isSpectator, sendPlayerTyping, sendTypingEnd]);
 
   useEffect(() => {
     if (lastAnswerResult?.success) {
       setValue('');
       setError('');
       clearHints();
+      sendTypingEnd();
     } else if (lastAnswerResult && !lastAnswerResult.success) {
       setError(lastAnswerResult.message);
     }
-  }, [lastAnswerResult]);
+  }, [lastAnswerResult, clearHints, sendTypingEnd]);
 
   useEffect(() => {
     if (isJoined && inputRef.current) {
@@ -51,6 +79,10 @@ export function AnswerInput({ disabled }: AnswerInputProps) {
 
     if (disabled || !isJoined || isSpectator) return;
 
+    if (typingTimeoutRef.current) {
+      clearTimeout(typingTimeoutRef.current);
+    }
+    sendTypingEnd();
     submitAnswer(value.trim());
     setError('');
   };
@@ -64,10 +96,19 @@ export function AnswerInput({ disabled }: AnswerInputProps) {
   const handleChange = (val: string) => {
     setValue(val);
     if (error) setError('');
+    if (val.length > 0) {
+      handleTypingStart();
+    } else {
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+      sendTypingEnd();
+    }
   };
 
   const handleSuggestionClick = (suggestion: string) => {
     setValue(suggestion);
+    handleTypingStart();
     if (inputRef.current) {
       inputRef.current.focus();
     }

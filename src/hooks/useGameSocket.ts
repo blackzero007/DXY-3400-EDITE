@@ -1,5 +1,5 @@
 import { io, Socket } from 'socket.io-client';
-import type { AnswerResult, ChatMessage, Player, Room, RoomInfo, ItemResult, ItemType, IdiomPackInfo, IdiomPackListItem, GameStateWithIdiomPack } from '../types/game';
+import type { AnswerResult, ChatMessage, Player, Room, RoomInfo, ItemResult, ItemType, IdiomPackInfo, IdiomPackListItem, GameStateWithIdiomPack, PlayerStatus } from '../types/game';
 import type { DailyChallengeInfo, DailyChallengeResult, DailyChallengeFinalResult, DailyChallengeStarted } from '../types/dailyChallenge';
 import type { AchievementType, AchievementUnlockedEvent, PlayerAchievementProgress } from '../types/achievement';
 import type { ReportReason, ChatWarningEvent, ChatMutedEvent, PlayerMutedEvent, ReportSubmittedEvent, MuteStatusEvent } from '../types/report';
@@ -9,18 +9,82 @@ import { useAchievementStore, type PlayerStats, type AvailableTitle } from '../s
 import { soundManager } from '../lib/soundManager';
 
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || '';
+const MAX_RECONNECT_ATTEMPTS = 5;
+const BASE_RECONNECT_DELAY = 1000;
 
 let socket: Socket | null = null;
 let isSetup = false;
+let reconnectTimeout: NodeJS.Timeout | null = null;
+let reconnectAttempts = 0;
+let isManuallyDisconnected = false;
 
 function getSocket(): Socket {
   if (!socket) {
     socket = io(SOCKET_URL, {
       transports: ['websocket', 'polling'],
       autoConnect: true,
+      reconnection: false,
     });
   }
   return socket;
+}
+
+function clearReconnectTimeout(): void {
+  if (reconnectTimeout) {
+    clearTimeout(reconnectTimeout);
+    reconnectTimeout = null;
+  }
+}
+
+function getExponentialBackoffDelay(attempt: number): number {
+  return BASE_RECONNECT_DELAY * Math.pow(2, attempt);
+}
+
+function attemptReconnect(): void {
+  const state = useGameStore.getState();
+  if (isManuallyDisconnected) return;
+  if (!state.playerToken) return;
+  if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
+    state.setReconnecting(false);
+    state.setConnectionError('重连失败，会话已过期，请重新加入游戏');
+    state.setPlayerToken(null);
+    return;
+  }
+
+  reconnectAttempts++;
+  state.setReconnectAttempt(reconnectAttempts);
+  state.setReconnecting(true);
+
+  const delay = getExponentialBackoffDelay(reconnectAttempts - 1);
+  console.log(`Attempting reconnect ${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS} in ${delay}ms`);
+
+  clearReconnectTimeout();
+  reconnectTimeout = setTimeout(() => {
+    const sock = getSocket();
+    if (!sock.connected) {
+      sock.connect();
+    } else {
+      sendReconnectRequest();
+    }
+  }, delay);
+}
+
+function sendReconnectRequest(): void {
+  const state = useGameStore.getState();
+  const token = state.playerToken;
+  if (token) {
+    console.log('Sending reconnect request with token:', token.substring(0, 20) + '...');
+    getSocket().emit('player_reconnect', { token });
+  }
+}
+
+function resetReconnectState(): void {
+  clearReconnectTimeout();
+  reconnectAttempts = 0;
+  const state = useGameStore.getState();
+  state.setReconnecting(false);
+  state.setReconnectAttempt(0);
+  state.setConnectionError(null);
 }
 
 function setupSocketListeners() {
@@ -44,12 +108,103 @@ function setupSocketListeners() {
 
   sock.on('connect', () => {
     console.log('Connected to game server');
+    useGameStore.getState().setConnected(true);
     sock.emit('get_room_list');
     sock.emit('get_idiom_packs');
+
+    const state = useGameStore.getState();
+    if (state.playerToken && state.isJoined && state.currentRoom) {
+      sendReconnectRequest();
+    } else if (state.isReconnecting) {
+      resetReconnectState();
+    }
   });
 
-  sock.on('disconnect', () => {
-    console.log('Disconnected from game server');
+  sock.on('disconnect', (reason) => {
+    console.log('Disconnected from game server. Reason:', reason);
+    useGameStore.getState().setConnected(false);
+
+    if (reason === 'io client disconnect') {
+      isManuallyDisconnected = true;
+      resetReconnectState();
+      return;
+    }
+
+    isManuallyDisconnected = false;
+    const state = useGameStore.getState();
+    if (state.playerToken && state.isJoined && state.currentRoom) {
+      attemptReconnect();
+    }
+  });
+
+  sock.on('connect_error', (error) => {
+    console.log('Connection error:', error.message);
+    useGameStore.getState().setConnected(false);
+
+    const state = useGameStore.getState();
+    if (state.playerToken && state.isJoined) {
+      attemptReconnect();
+    }
+  });
+
+  sock.on('reconnected', (data: { room: Room; playerId: string; nickname: string; score: number; achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats; availableTitles: AvailableTitle[]; isSpectator?: boolean; idiomPack?: IdiomPackInfo; token: string }) => {
+    console.log('Reconnected successfully!');
+    resetReconnectState();
+
+    const state = useGameStore.getState();
+    state.setCurrentRoom(data.room);
+    state.setCurrentPlayer(data.playerId, data.nickname, data.isSpectator ?? false);
+    if (data.idiomPack) {
+      state.setIdiomPack(data.idiomPack);
+    }
+    state.setPlayerToken(data.token);
+    useCollectionStore.getState().switchPlayer(data.playerId);
+    useAchievementStore.getState().setAchievementData({
+      achievements: data.achievements,
+      achievementProgress: data.achievementProgress,
+      equippedTitle: data.equippedTitle,
+      stats: data.stats,
+    });
+    useAchievementStore.getState().setAvailableTitles(data.availableTitles);
+
+    state.addMessage({
+      id: Date.now().toString(),
+      type: 'system',
+      playerId: 'system',
+      nickname: '系统',
+      message: `🔄 已重新连接到游戏`,
+      timestamp: Date.now(),
+    });
+
+    sock.emit('get_state');
+  });
+
+  sock.on('reconnect_failed', (data: { message: string }) => {
+    console.log('Reconnect failed:', data.message);
+    const state = useGameStore.getState();
+
+    if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
+      attemptReconnect();
+    } else {
+      resetReconnectState();
+      state.setConnectionError(data.message || '重连失败，请重新加入游戏');
+      state.setPlayerToken(null);
+      state.setCurrentRoom(null);
+      state.setView('lobby');
+      state.resetGame();
+    }
+  });
+
+  sock.on('player_reconnected', (playerInfo: { id: string; nickname: string; score: number }) => {
+    const state = useGameStore.getState();
+    state.addMessage({
+      id: Date.now().toString(),
+      type: 'system',
+      playerId: 'system',
+      nickname: '系统',
+      message: `「${playerInfo.nickname}」重新连接了`,
+      timestamp: Date.now(),
+    });
   });
 
   sock.on('room_list', (rooms: RoomInfo[]) => {
@@ -75,16 +230,20 @@ function setupSocketListeners() {
     state.setCurrentRoom(null);
     state.setView('lobby');
     state.resetGame();
+    resetReconnectState();
+    state.setPlayerToken(null);
     alert(data.message || '房间已关闭');
   });
 
-  sock.on('room_created', (data: { room: Room; playerId: string; nickname: string; score: number; achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats; availableTitles: AvailableTitle[]; isSpectator?: boolean; idiomPack?: IdiomPackInfo }) => {
+  sock.on('room_created', (data: { room: Room; playerId: string; nickname: string; score: number; achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats; availableTitles: AvailableTitle[]; isSpectator?: boolean; idiomPack?: IdiomPackInfo; token: string }) => {
     const state = useGameStore.getState();
     state.setCurrentRoom(data.room);
     state.setCurrentPlayer(data.playerId, data.nickname, data.isSpectator ?? false);
     if (data.idiomPack) {
       state.setIdiomPack(data.idiomPack);
     }
+    state.setPlayerToken(data.token);
+    resetReconnectState();
     useCollectionStore.getState().switchPlayer(data.playerId);
     useAchievementStore.getState().setAchievementData({
       achievements: data.achievements,
@@ -122,13 +281,15 @@ function setupSocketListeners() {
     });
   });
 
-  sock.on('joined_room', (data: { room: Room; playerId: string; nickname: string; score: number; achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats; availableTitles: AvailableTitle[]; isSpectator?: boolean; idiomPack?: IdiomPackInfo }) => {
+  sock.on('joined_room', (data: { room: Room; playerId: string; nickname: string; score: number; achievements: AchievementType[]; achievementProgress: Record<string, PlayerAchievementProgress>; equippedTitle: string | null; stats?: PlayerStats; availableTitles: AvailableTitle[]; isSpectator?: boolean; idiomPack?: IdiomPackInfo; isReconnected?: boolean; token: string }) => {
     const state = useGameStore.getState();
     state.setCurrentRoom(data.room);
     state.setCurrentPlayer(data.playerId, data.nickname, data.isSpectator ?? false);
     if (data.idiomPack) {
       state.setIdiomPack(data.idiomPack);
     }
+    state.setPlayerToken(data.token);
+    resetReconnectState();
     useCollectionStore.getState().switchPlayer(data.playerId);
     useAchievementStore.getState().setAchievementData({
       achievements: data.achievements,
@@ -155,7 +316,9 @@ function setupSocketListeners() {
     }
 
     state.setView('game');
-    state.resetGame();
+    if (!data.isReconnected) {
+      state.resetGame();
+    }
   });
 
   sock.on('create_room_error', (data: { message: string }) => {
@@ -171,6 +334,9 @@ function setupSocketListeners() {
     state.setCurrentRoom(null);
     state.setView('lobby');
     state.resetGame();
+    resetReconnectState();
+    state.setPlayerToken(null);
+    isManuallyDisconnected = false;
     sock.emit('get_room_list');
   });
 
@@ -460,6 +626,7 @@ export function createRoom(options: { name: string; maxPlayers: number; isPrivat
       localStorage.setItem('preferred_title', selectedTitleId);
     }
   }
+  isManuallyDisconnected = false;
   getSocket().emit('create_room', rest);
 }
 
@@ -474,10 +641,13 @@ export function joinRoom(options: { roomId: string; nickname: string; password?:
       localStorage.setItem('preferred_title', selectedTitleId);
     }
   }
+  isManuallyDisconnected = false;
   getSocket().emit('join_room', rest);
 }
 
 export function leaveRoom() {
+  isManuallyDisconnected = true;
+  resetReconnectState();
   getSocket().emit('leave_room');
 }
 
@@ -500,6 +670,10 @@ export function switchToPlayer() {
 
 export function submitAnswer(idiom: string) {
   getSocket().emit('submit_answer', { idiom });
+}
+
+export function sendPlayerTyping(isTyping: boolean) {
+  getSocket().emit('player_typing', { isTyping });
 }
 
 export function useItem(itemType: ItemType) {
@@ -583,6 +757,11 @@ export function useGameSocket() {
     isMuted,
     muteInfo,
     chatWarning,
+    isConnected,
+    isReconnecting,
+    reconnectAttempt,
+    maxReconnectAttempts,
+    connectionError,
   } = useGameStore();
 
   const {
@@ -603,6 +782,7 @@ export function useGameSocket() {
     getIdiomPacks,
     joinGame,
     submitAnswer,
+    sendPlayerTyping,
     useItem,
     sendMessage: sendChatMessage,
     isJoined,
@@ -616,7 +796,11 @@ export function useGameSocket() {
     coins,
     idiomPack,
     enabledIdiomPacks,
-    isConnected: socket?.connected ?? false,
+    isConnected,
+    isReconnecting,
+    reconnectAttempt,
+    maxReconnectAttempts,
+    connectionError,
     getDailyChallengeInfo,
     startDailyChallenge,
     submitDailyChallengeAnswer,
