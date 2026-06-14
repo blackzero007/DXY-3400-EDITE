@@ -20,7 +20,7 @@ import type { DailyChallengeResult } from '../types/dailyChallenge.js';
 import type { AchievementType } from '../types/achievement.js';
 import type { ReportReason } from '../types/report.js';
 
-const tokenToPlayer: Map<string, { socketId: string; roomId: string; nickname: string }> = new Map();
+const tokenToPlayer: Map<string, { originalPlayerId: string; currentSocketId: string; roomId: string; nickname: string }> = new Map();
 const socketIdToToken: Map<string, string> = new Map();
 const DISCONNECT_GRACE_PERIOD = 30 * 1000;
 const pendingCleanup: Map<string, NodeJS.Timeout> = new Map();
@@ -41,7 +41,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
     const token = socketIdToToken.get(socket.id);
     if (token) {
       const info = tokenToPlayer.get(token);
-      if (info) return info.roomId || roomService.getPlayerRoomId(info.socketId);
+      if (info) return info.roomId || roomService.getPlayerRoomId(info.originalPlayerId);
     }
     return roomService.getPlayerRoomId(socket.id);
   }
@@ -50,7 +50,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
     const token = socketIdToToken.get(socket.id);
     if (token) {
       const info = tokenToPlayer.get(token);
-      if (info) return info.socketId;
+      if (info) return info.originalPlayerId;
     }
     return socket.id;
   }
@@ -87,7 +87,19 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
     if (!token) {
       token = generateToken();
     }
-    tokenToPlayer.set(token, { socketId: socket.id, roomId, nickname });
+    const existing = tokenToPlayer.get(token);
+    if (existing) {
+      existing.currentSocketId = socket.id;
+      existing.roomId = roomId;
+      existing.nickname = nickname;
+    } else {
+      tokenToPlayer.set(token, {
+        originalPlayerId: socket.id,
+        currentSocketId: socket.id,
+        roomId,
+        nickname,
+      });
+    }
     socketIdToToken.set(socket.id, token);
     return token;
   }
@@ -100,15 +112,16 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
 
     const timeout = setTimeout(() => {
       const info = tokenToPlayer.get(token);
-      if (info && info.socketId === oldSocketId) {
+      if (info && info.currentSocketId === oldSocketId) {
         const roomId = info.roomId;
         const gameService = roomId ? roomService.getGameService(roomId) : undefined;
-        const player = gameService?.getPlayer(oldSocketId);
+        const playerId = info.originalPlayerId;
+        const player = gameService?.getPlayer(playerId);
 
-        const result = roomService.leaveRoom(oldSocketId);
+        const result = roomService.leaveRoom(playerId);
         if (result.success && result.roomId) {
           if (player) {
-            io.to(result.roomId).emit('player_left', { id: oldSocketId });
+            io.to(result.roomId).emit('player_left', { id: playerId });
             const systemMessage = {
               id: Date.now().toString(),
               type: 'system' as const,
@@ -176,7 +189,8 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
 
       cancelGracefulCleanup(token);
 
-      const oldSocketId = storedInfo.socketId;
+      const originalPlayerId = storedInfo.originalPlayerId;
+      const oldSocketId = storedInfo.currentSocketId;
       const roomId = storedInfo.roomId;
       const nickname = storedInfo.nickname;
       const room = roomService.getRoom(roomId);
@@ -194,21 +208,21 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
         return;
       }
 
-      storedInfo.socketId = socket.id;
+      storedInfo.currentSocketId = socket.id;
       socketIdToToken.set(socket.id, token);
       socketIdToToken.delete(oldSocketId);
 
-      const joinResult = roomService.joinRoom(roomId, oldSocketId, nickname, undefined, true);
+      const joinResult = roomService.joinRoom(roomId, originalPlayerId, nickname, undefined, true);
       if (!joinResult.success) {
         socket.emit('reconnect_failed', { message: joinResult.message });
         return;
       }
 
       socket.join(roomId);
-      const player = gameService.getPlayer(oldSocketId)!;
+      const player = gameService.getPlayer(originalPlayerId)!;
 
       const playerInfo = {
-        id: oldSocketId,
+        id: originalPlayerId,
         nickname: player.nickname,
         score: player.score,
       };
@@ -223,7 +237,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
           createdBy: room.createdBy,
           idiomPackId: room.idiomPackId,
         },
-        playerId: oldSocketId,
+        playerId: originalPlayerId,
         nickname: player.nickname,
         score: player.score,
         isSpectator: player.isSpectator,
@@ -891,7 +905,7 @@ export function setupSocketIO(server: HttpServer): SocketIOServer {
           const roomId = storedInfo.roomId;
           const gameService = roomService.getGameService(roomId);
           if (gameService) {
-            gameService.removePlayer(storedInfo.socketId);
+            gameService.removePlayer(storedInfo.originalPlayerId);
             emitRoomState(roomId);
           }
         }
